@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2a2f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>VinylMix</title>
+<style>
+:root{
+  --bg:#1b2a2f; --surface:#24383e; --line:#38535b; --text:#eef0e6; --muted:#9db0b3;
+  --label:#f2c230; --ok:#7fc8a9; --near:#b9d27a; --bad:#d9776b;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;line-height:1.4}
+main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:22px;margin:4px 0 16px;letter-spacing:.02em}
+h2{font-size:16px;margin:0 0 10px;color:var(--muted);font-weight:600}
+section{margin-bottom:24px}
+.panel{background:var(--surface);border-radius:10px;padding:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,button,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--label);outline-offset:1px}
+button{cursor:pointer;background:var(--label);color:#1b2a2f;border:0;font-weight:700;margin-top:12px}
+button.sec{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:500;margin-top:0}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.now{display:flex;align-items:center;gap:16px;margin-top:14px}
+.disc{flex:none;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle,var(--label) 0 34%,#101b1e 35% 100%);display:grid;place-items:center;color:#1b2a2f;font-weight:800;font-size:20px}
+.big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.sub{color:var(--muted);font-size:14px}
+input[type=range]{padding:0;accent-color:var(--label);height:32px}
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.tag{flex:none;min-width:52px;text-align:center;padding:6px 0;border-radius:6px;font-weight:700;font-size:15px;color:#1b2a2f}
+.t0{background:var(--ok)}.t1{background:var(--near)}.t2{background:var(--bad)}
+.info{flex:1;min-width:0}
+.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{flex:none;width:40px;height:40px;margin:0;padding:0;background:transparent;color:var(--muted);border:1px solid var(--line)}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+textarea{height:90px;margin-top:10px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>VinylMix</h1>
+
+<section>
+  <h2>Сейчас играет</h2>
+  <div class="panel">
+    <label for="cur">Пластинка</label>
+    <select id="cur"></select>
+    <div class="row">
+      <div>
+        <label for="rng">Диапазон питча</label>
+        <select id="rng"><option value="8">±8%</option><option value="10">±10%</option><option value="16">±16%</option></select>
+      </div>
+      <div>
+        <label for="pv">Питч</label>
+        <div id="pv" class="big" style="font-size:22px;padding-top:6px">0.0%</div>
+      </div>
+    </div>
+    <input id="pitch" type="range" min="-8" max="8" step="0.1" value="0" aria-label="Питч">
+    <div class="now">
+      <div class="disc" id="curKey">–</div>
+      <div>
+        <div class="big" id="curBpm">–</div>
+        <div class="sub" id="curNote"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Что подойдёт следом</h2>
+  <div class="panel" id="match"></div>
+</section>
+
+<section>
+  <h2>Добавить пластинку</h2>
+  <div class="panel">
+    <label for="title">Артист – название</label>
+    <input id="title" autocomplete="off">
+    <div class="row">
+      <div><label for="bpm">BPM (питч 0)</label><input id="bpm" type="number" inputmode="decimal" step="0.1" min="40" max="250"></div>
+      <div><label for="key">Тональность</label><input id="key" placeholder="8A или Am" autocomplete="off" autocapitalize="characters"></div>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+    <button id="add">Добавить</button>
+  </div>
+</section>
+
+<section>
+  <h2>Коллекция</h2>
+  <div class="panel">
+    <div id="list"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="sec" id="exp">Экспорт</button>
+      <button class="sec" id="imp">Импорт</button>
+    </div>
+    <textarea id="io" placeholder="Здесь появится JSON для копирования. Для импорта вставь JSON и нажми «Импорт»." spellcheck="false"></textarea>
+  </div>
+</section>
+</main>
+
+<script>
+const STORE = 'vinylmix.v1';
+const MINOR = ['Abm','Ebm','Bbm','Fm','Cm','Gm','Dm','Am','Em','Bm','F#m','C#m'];
+const MAJOR = ['B','F#','Db','Ab','Eb','Bb','F','C','G','D','A','E'];
+const PC = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const $ = id => document.getElementById(id);
+let st = { tracks: [], cur: null, pitch: 0, range: 8 };
+
+try { Object.assign(st, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {} };
+
+// Ключ в формат Camelot ("8A"). Принимает "8A", "Am", "F#m", "Bb", "C minor".
+function parseKey(s) {
+  s = String(s || '').trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/\s+/g, '');
+  let m = s.match(/^(\d{1,2})([ABab])$/);
+  if (m) { const n = +m[1]; return n >= 1 && n <= 12 ? n + m[2].toUpperCase() : null; }
+  m = s.match(/^([A-Ga-g])([#b]?)(m|min|minor|maj|major)?$/);
+  if (!m) return null;
+  let pc = PC[m[1].toUpperCase()] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  pc = (pc + 12) % 12;
+  const minor = /^m(in(or)?)?$/.test(m[3] || '') && m[3] !== 'maj';
+  const base = minor ? 9 : 0;
+  const k = (((7 * (pc - base)) % 12) + 12) % 12;
+  return (((8 + k - 1) % 12) + 1) + (minor ? 'A' : 'B');
+}
+const keyName = c => (c[1] === 'A' ? MINOR : MAJOR)[parseInt(c) - 1];
+const keyLabel = c => c + ' (' + keyName(c) + ')';
+// Сдвиг на s полутонов: +1 полутон = +7 шагов по кругу Camelot.
+function shiftKey(c, s) {
+  const n = parseInt(c), l = c.slice(-1);
+  return ((((n - 1 + 7 * s) % 12) + 12) % 12 + 1) + l;
+}
+// 0 = идеально (тот же), 1 = подходит, 2 = не подходит
+function compat(a, b) {
+  const na = parseInt(a), nb = parseInt(b), same = a.slice(-1) === b.slice(-1);
+  const d = Math.min((na - nb + 12) % 12, (nb - na + 12) % 12);
+  if (same && d === 0) return 0;
+  if (same && d === 1) return 1;
+  if (!same && d === 0) return 1;
+  return 2;
+}
+const semis = p => Math.round(12 * Math.log2(1 + p / 100));
+const sign = p => (p > 0 ? '+' : '') + p.toFixed(1) + '%';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function render() {
+  const cur = st.tracks.find(t => t.id === st.cur);
+  if (!cur && st.tracks.length) st.cur = st.tracks[0].id;
+  $('cur').innerHTML = st.tracks.length
+    ? st.tracks.map(t => `<option value="${t.id}"${t.id === st.cur ? ' selected' : ''}>${esc(t.title)}</option>`).join('')
+    : '<option>Коллекция пуста</option>';
+  $('rng').value = String(st.range);
+  const p = $('pitch');
+  p.min = -st.range; p.max = st.range;
+  st.pitch = Math.max(-st.range, Math.min(st.range, st.pitch));
+  p.value = st.pitch;
+  $('pv').textContent = sign(st.pitch);
+  renderMatch();
+  renderList();
+}
+
+function renderMatch() {
+  const cur = st.tracks.find(t => t.id === st.cur);
+  const box = $('match');
+  if (!cur) {
+    $('curKey').textContent = '–'; $('curBpm').textContent = '–'; $('curNote').textContent = '';
+    box.innerHTML = '<div class="empty">Добавь хотя бы две пластинки.</div>';
+    return;
+  }
+  const r = 1 + st.pitch / 100;
+  const bpm = cur.bpm * r;
+  const key = shiftKey(cur.key, semis(st.pitch));
+  $('curKey').textContent = key;
+  $('curBpm').textContent = bpm.toFixed(1) + ' BPM';
+  $('curNote').textContent = 'Тональность сейчас: ' + keyLabel(key) + (st.pitch ? ' (оригинал ' + cur.key + ')' : '');
+
+  const res = []; let out = 0;
+  for (const t of st.tracks) {
+    if (t.id === cur.id) continue;
+    let best = null;
+    for (const m of [1, 2, 0.5]) {
+      const p = (bpm / (t.bpm * m) - 1) * 100;
+      if (Math.abs(p) <= st.range && (!best || Math.abs(p) < Math.abs(best.p))) best = { p, m };
+    }
+    if (!best) { out++; continue; }
+    const k = shiftKey(t.key, semis(best.p));
+    res.push({ t, p: best.p, m: best.m, k, c: compat(key, k) });
+  }
+  res.sort((a, b) => a.c - b.c || Math.abs(a.p) - Math.abs(b.p));
+  const names = ['Тот же ключ', 'Соседний', 'Конфликт'];
+  box.innerHTML = (res.length ? res.map(x => `
+    <div class="item">
+      <div class="tag t${x.c}" title="${names[x.c]}">${x.k}</div>
+      <div class="info">
+        <div class="name">${esc(x.t.title)}</div>
+        <div class="sub">питч ${sign(x.p)}${x.m === 2 ? ' · темп ×2' : x.m === 0.5 ? ' · темп ÷2' : ''} · ${names[x.c]} · оригинал ${x.t.bpm} BPM, ${x.t.key}</div>
+      </div>
+    </div>`).join('') : '<div class="empty">Нет пластинок, которые достанутся по темпу в этом диапазоне питча.</div>')
+    + (out && res.length ? `<div class="empty">Вне диапазона питча: ${out}</div>` : '');
+}
+
+function renderList() {
+  $('list').innerHTML = st.tracks.length ? st.tracks.map(t => `
+    <div class="item">
+      <div class="info">
+        <div class="name">${esc(t.title)}</div>
+        <div class="sub">${t.bpm} BPM · ${keyLabel(t.key)}</div>
+      </div>
+      <button class="x" data-del="${t.id}" aria-label="Удалить ${esc(t.title)}">✕</button>
+    </div>`).join('') : '<div class="empty">Пока ничего нет.</div>';
+}
+
+$('cur').onchange = e => { st.cur = e.target.value; save(); render(); };
+$('rng').onchange = e => { st.range = +e.target.value; save(); render(); };
+$('pitch').oninput = e => { st.pitch = +e.target.value; $('pv').textContent = sign(st.pitch); renderMatch(); };
+$('pitch').onchange = save;
+
+$('add').onclick = () => {
+  const title = $('title').value.trim(), bpm = parseFloat($('bpm').value), key = parseKey($('key').value);
+  const err = $('err');
+  if (!title) return void (err.textContent = 'Введи название.');
+  if (!(bpm >= 40 && bpm <= 250)) return void (err.textContent = 'BPM должен быть от 40 до 250.');
+  if (!key) return void (err.textContent = 'Тональность: 8A, 8B, Am, F#m, Bb и т.п.');
+  err.textContent = '';
+  const t = { id: String(Date.now()), title, bpm: Math.round(bpm * 10) / 10, key };
+  st.tracks.push(t);
+  if (!st.cur) st.cur = t.id;
+  ['title', 'bpm', 'key'].forEach(i => $(i).value = '');
+  save(); render();
+};
+
+$('list').onclick = e => {
+  const id = e.target.dataset && e.target.dataset.del;
+  if (!id) return;
+  st.tracks = st.tracks.filter(t => t.id !== id);
+  if (st.cur === id) st.cur = st.tracks.length ? st.tracks[0].id : null;
+  save(); render();
+};
+
+$('exp').onclick = () => { $('io').value = JSON.stringify(st.tracks); $('io').select(); };
+$('imp').onclick = () => {
+  try {
+    const arr = JSON.parse($('io').value);
+    const ok = arr.filter(t => t && t.title && t.bpm >= 40 && t.bpm <= 250 && parseKey(t.key))
+      .map((t, i) => ({ id: String(Date.now() + i), title: String(t.title), bpm: +t.bpm, key: parseKey(t.key) }));
+    if (!ok.length) throw 0;
+    st.tracks = st.tracks.concat(ok);
+    if (!st.cur) st.cur = st.tracks[0].id;
+    $('io').value = ''; save(); render();
+  } catch (e) { $('io').value = ''; $('io').placeholder = 'Не удалось прочитать JSON.'; }
+};
+
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
