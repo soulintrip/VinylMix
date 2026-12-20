@@ -105,11 +105,18 @@ textarea{height:90px;margin-top:10px}
         <div class="sub" style="margin-bottom:6px">Нажми на трек, чтобы поставить его играть.</div>
         <div id="list"></div>
       </div>
-      <div class="row" style="margin-top:12px">
-        <button class="sec" id="exp">Экспорт</button>
-        <button class="sec" id="imp">Импорт</button>
+      <h2 style="margin:20px 0 10px">Резервная копия</h2>
+      <div class="row">
+        <button class="sec" id="expCopy">Скопировать</button>
+        <button class="sec" id="expFile">Сохранить файл</button>
       </div>
-      <textarea id="io" placeholder="Для экспорта здесь появится JSON. Для импорта вставь JSON и нажми «Импорт»." spellcheck="false"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="sec" id="impFile">Загрузить из файла</button>
+        <button class="sec" id="impTxt">Импорт из текста</button>
+      </div>
+      <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+      <div id="bmsg" class="msg"></div>
+      <textarea id="io" placeholder="Для импорта из текста вставь сюда содержимое копии и нажми «Импорт из текста»." spellcheck="false"></textarea>
     </div>
 
     <div id="viewForm" hidden>
@@ -323,16 +330,60 @@ $('save').onclick = () => {
   }
 };
 
-$('exp').onclick = () => { $('io').value = JSON.stringify(st.tracks); $('io').select(); };
-$('imp').onclick = () => {
+// ---- резервная копия ----
+const bmsg = (t, bad) => { $('bmsg').textContent = t; $('bmsg').className = bad ? 'err' : 'msg'; };
+const dump = () => JSON.stringify(st.tracks);
+
+$('expCopy').onclick = async () => {
+  if (!st.tracks.length) return bmsg('Коллекция пуста.', true);
+  const text = dump();
+  $('io').value = text;
   try {
-    const arr = JSON.parse($('io').value);
+    await navigator.clipboard.writeText(text);
+    bmsg('Скопировано: ' + st.tracks.length + '. Вставь в заметки или сообщение себе.');
+  } catch (e) {
+    $('io').select();
+    bmsg('Автокопирование не сработало. Текст ниже выделен: зажми его и выбери «Скопировать».', true);
+  }
+};
+
+$('expFile').onclick = async () => {
+  if (!st.tracks.length) return bmsg('Коллекция пуста.', true);
+  const name = 'vinylmix-backup.json';
+  const file = new File([dump()], name, { type: 'application/json' });
+  // На телефоне: меню «Поделиться» -> «Сохранить в Файлы» / мессенджер / почта
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'VinylMix backup' }); return bmsg('Готово.'); }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  bmsg('Файл ' + name + ' скачан (папка «Загрузки» или «Файлы»).');
+};
+
+function importJson(text) {
+  try {
+    const arr = JSON.parse(text);
     const ok = arr.filter(t => t && t.title && t.bpm >= 40 && t.bpm <= 250 && parseKey(t.key))
       .map((t, i) => ({ id: String(Date.now() + i), title: String(t.title), bpm: +t.bpm, key: parseKey(t.key), rec: String(t.rec || '').trim() }));
     if (!ok.length) throw 0;
-    st.tracks = st.tracks.concat(ok);
+    // не дублируем то, что уже есть (название + пластинка + BPM + ключ)
+    const sig = t => [norm(t.title), norm(t.rec), t.bpm, t.key].join('|');
+    const have = new Set(st.tracks.map(sig));
+    const fresh = ok.filter(t => !have.has(sig(t)));
+    st.tracks = st.tracks.concat(fresh);
     $('io').value = ''; save(); render(); renderList();
-  } catch (e) { $('io').value = ''; $('io').placeholder = 'Не удалось прочитать JSON.'; }
+    bmsg('Добавлено: ' + fresh.length + (ok.length > fresh.length ? ', пропущено дубликатов: ' + (ok.length - fresh.length) : '') + '.');
+  } catch (e) { bmsg('Не удалось прочитать копию. Нужен текст или файл из «Скопировать» / «Сохранить файл».', true); }
+}
+$('impTxt').onclick = () => importJson($('io').value);
+$('impFile').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (f) importJson(await f.text());
+  e.target.value = '';
 };
 
 // ---- главный экран ----
