@@ -83,6 +83,9 @@ textarea{height:90px;margin-top:10px}
   <div class="panel">
     <label for="title">Артист – название</label>
     <input id="title" autocomplete="off">
+    <label for="rec">Пластинка (одно имя для всех треков с неё)</label>
+    <input id="rec" list="recs" autocomplete="off" placeholder="например, Metalheadz 001">
+    <datalist id="recs"></datalist>
     <div class="row">
       <div><label for="bpm">BPM (питч 0)</label><input id="bpm" type="number" inputmode="decimal" step="0.1" min="40" max="250"></div>
       <div><label for="key">Тональность</label><input id="key" placeholder="8A или Am" autocomplete="off" autocapitalize="characters"></div>
@@ -181,9 +184,11 @@ function renderMatch() {
   $('curBpm').textContent = bpm.toFixed(1) + ' BPM';
   $('curNote').textContent = 'Тональность сейчас: ' + keyLabel(key) + (st.pitch ? ' (оригинал ' + cur.key + ')' : '');
 
-  const res = []; let out = 0;
+  const res = []; let out = 0, same = 0;
+  const norm = s => String(s || '').trim().toLowerCase();
   for (const t of st.tracks) {
     if (t.id === cur.id) continue;
+    if (norm(cur.rec) && norm(cur.rec) === norm(t.rec)) { same++; continue; }
     let best = null;
     for (const m of [1, 2, 0.5]) {
       const p = (bpm / (t.bpm * m) - 1) * 100;
@@ -203,16 +208,20 @@ function renderMatch() {
         <div class="sub">питч ${sign(x.p)}${x.m === 2 ? ' · темп ×2' : x.m === 0.5 ? ' · темп ÷2' : ''} · ${names[x.c]} · оригинал ${x.t.bpm} BPM, ${x.t.key}</div>
       </div>
     </div>`).join('') : '<div class="empty">Нет пластинок, которые достанутся по темпу в этом диапазоне питча.</div>')
+    + (same ? `<div class="empty">Скрыто (та же пластинка): ${same}</div>` : '')
     + (out && res.length ? `<div class="empty">Вне диапазона питча: ${out}</div>` : '');
 }
 
 function renderList() {
+  const recs = [...new Set(st.tracks.map(t => t.rec).filter(Boolean))];
+  $('recs').innerHTML = recs.map(r => `<option value="${esc(r)}">`).join('');
   $('list').innerHTML = st.tracks.length ? st.tracks.map(t => `
     <div class="item">
       <div class="info">
         <div class="name">${esc(t.title)}</div>
-        <div class="sub">${t.bpm} BPM · ${keyLabel(t.key)}</div>
+        <div class="sub">${t.bpm} BPM · ${keyLabel(t.key)} · ${t.rec ? 'пластинка: ' + esc(t.rec) : 'пластинка не указана'}</div>
       </div>
+      <button class="x" data-rec="${t.id}" aria-label="Изменить пластинку для ${esc(t.title)}">✎</button>
       <button class="x" data-del="${t.id}" aria-label="Удалить ${esc(t.title)}">✕</button>
     </div>`).join('') : '<div class="empty">Пока ничего нет.</div>';
 }
@@ -229,14 +238,21 @@ $('add').onclick = () => {
   if (!(bpm >= 40 && bpm <= 250)) return void (err.textContent = 'BPM должен быть от 40 до 250.');
   if (!key) return void (err.textContent = 'Тональность: 8A, 8B, Am, F#m, Bb и т.п.');
   err.textContent = '';
-  const t = { id: String(Date.now()), title, bpm: Math.round(bpm * 10) / 10, key };
+  const t = { id: String(Date.now()), title, bpm: Math.round(bpm * 10) / 10, key, rec: $('rec').value.trim() };
   st.tracks.push(t);
   if (!st.cur) st.cur = t.id;
-  ['title', 'bpm', 'key'].forEach(i => $(i).value = '');
+  ['title', 'bpm', 'key'].forEach(i => $(i).value = ''); // пластинка остаётся: следующий трек часто с неё же
   save(); render();
 };
 
 $('list').onclick = e => {
+  const rid = e.target.dataset && e.target.dataset.rec;
+  if (rid) {
+    const t = st.tracks.find(x => x.id === rid);
+    const v = prompt('Название пластинки для «' + t.title + '» (пусто = не указано):', t.rec || '');
+    if (v !== null) { t.rec = v.trim(); save(); render(); }
+    return;
+  }
   const id = e.target.dataset && e.target.dataset.del;
   if (!id) return;
   st.tracks = st.tracks.filter(t => t.id !== id);
@@ -249,7 +265,7 @@ $('imp').onclick = () => {
   try {
     const arr = JSON.parse($('io').value);
     const ok = arr.filter(t => t && t.title && t.bpm >= 40 && t.bpm <= 250 && parseKey(t.key))
-      .map((t, i) => ({ id: String(Date.now() + i), title: String(t.title), bpm: +t.bpm, key: parseKey(t.key) }));
+      .map((t, i) => ({ id: String(Date.now() + i), title: String(t.title), bpm: +t.bpm, key: parseKey(t.key), rec: String(t.rec || '').trim() }));
     if (!ok.length) throw 0;
     st.tracks = st.tracks.concat(ok);
     if (!st.cur) st.cur = st.tracks[0].id;
