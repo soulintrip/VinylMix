@@ -6,412 +6,308 @@
 <meta name="theme-color" content="#1b2a2f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>VinylBPM</title>
+<title>VinylBPM Library</title>
 <style>
-:root{
-  --bg:#1b2a2f; --surface:#24383e; --line:#38535b; --text:#eef0e6; --muted:#9db0b3;
-  --label:#f2c230; --ok:#7fc8a9; --near:#b9d27a; --far:#f2c230; --bad:#d9776b;
-  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
-}
-*,*::before,*::after{box-sizing:inherit}
-[hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;line-height:1.4}
-main,.ovin{max-width:560px;margin:0 auto;padding:16px 16px 48px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
-h1{font-size:22px;margin:0;letter-spacing:.02em}
-h2{font-size:16px;margin:0 0 10px;color:var(--muted);font-weight:600}
-section{margin-bottom:24px}
-.panel{background:var(--surface);border-radius:10px;padding:14px}
-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input,select,button,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
-input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible,.pick:focus-visible{outline:2px solid var(--label);outline-offset:1px}
-button{cursor:pointer;background:var(--label);color:#1b2a2f;border:0;font-weight:700;margin-top:12px}
-button.sec{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:500;margin-top:0}
-button.small{width:auto;padding:10px 14px}
+:root{--bg:#1b2a2f;--sf:#24383e;--ln:#38535b;--tx:#eef0e6;--mu:#9db0b3;--lb:#f2c230;--bad:#d9776b;--ok:#7fc8a9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
+main,.in{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+h2{font-size:15px;margin:18px 0 8px;color:var(--mu);font-weight:600}
+.panel{background:var(--sf);border-radius:10px;padding:14px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select,button,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:10px;width:100%}
+:is(input,select,button,textarea,summary,.pick):focus-visible{outline:2px solid var(--lb);outline-offset:1px}
+button{cursor:pointer;background:var(--lb);color:#1b2a2f;border:0;font-weight:700;margin-top:12px;touch-action:manipulation}
+button.sec{background:none;color:var(--tx);border:1px solid var(--ln);font-weight:500;margin-top:0}
 .row{display:flex;gap:10px}.row>*{flex:1}
-.big{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
-.sub{color:var(--muted);font-size:14px}
-.ctitle{font-size:18px;font-weight:600;overflow-wrap:anywhere}
-input[type=range]{padding:0;accent-color:var(--label);height:32px}
-.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.item:first-child{border-top:0}
-.tag{flex:none;min-width:76px;text-align:center;padding:8px 0;border-radius:6px;font-weight:700;font-size:18px;color:#1b2a2f;font-variant-numeric:tabular-nums}
-.t0{background:var(--ok)}.t1{background:var(--near)}.t2{background:var(--far)}
-.info{flex:1;min-width:0}
-.pick{cursor:pointer}
-.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.x{flex:none;width:44px;height:44px;margin:0;padding:0;background:transparent;color:var(--muted);border:1px solid var(--line)}
-.empty{color:var(--muted);font-size:14px;padding:6px 0}
-textarea{height:90px;margin-top:10px}
-.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
-.msg{color:var(--ok);font-size:14px;min-height:20px;margin-top:8px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{margin:0;background:none;color:var(--tx);border:1px solid var(--ln)}.tabs .on{background:var(--lb);color:#1b2a2f;border:0}
+.big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.sub{color:var(--mu);font-size:14px}.ct{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+input[type=range]{padding:0;accent-color:var(--lb);height:32px}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}.item:first-child{border-top:0}
+.tag{flex:none;min-width:74px;text-align:center;padding:8px 0;border-radius:6px;font-weight:700;background:var(--ok);color:#1b2a2f;font-variant-numeric:tabular-nums}
+.info{flex:1;min-width:0;overflow-wrap:anywhere}.pick{cursor:pointer}
+.x{flex:none;width:44px;height:44px;margin:0;padding:0;background:none;color:var(--mu);border:1px solid var(--ln)}
+.empty{color:var(--mu);font-size:14px;padding:6px 0}
+details{background:var(--sf);border-radius:10px;margin-bottom:8px;padding:0 14px}summary{padding:14px 0;font-weight:600;cursor:pointer}
+.rel{border-top:1px solid var(--ln);padding:10px 0}.rh{display:flex;gap:10px;align-items:center}.rh .info{font-weight:600}
+.rel .item{padding-left:12px}
+.add{margin:8px 0 0}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}.msg{color:var(--ok);font-size:14px;margin-top:8px}
+.tap{height:72px;font-size:20px}
 #ov{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-.ovbar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.ovbar b{font-size:18px}
-.tap{height:64px;font-size:20px}
+textarea{height:80px;margin-top:10px}
 </style>
 </head>
 <body>
 <main>
-<div class="top">
-  <h1>VinylBPM</h1>
-  <button class="small" id="openCol" style="margin:0">Collection</button>
+<div class="tabs"><button id="tMix" class="on">Mix</button><button id="tCol">Collection</button></div>
+
+<div id="vMix">
+  <div class="panel">
+    <div class="ct" id="cT">Nothing selected</div>
+    <div class="sub" id="cS"></div>
+    <button class="sec" id="pick" style="margin-top:10px">Choose playing track</button>
+    <div class="row">
+      <div><label for="rng">Pitch range</label>
+        <select id="rng"><option value="8">±8%</option><option value="10">±10%</option><option value="16">±16%</option></select></div>
+      <div><label>Pitch fader</label><div id="pv" class="ct" style="padding-top:6px">0.0%</div></div>
+    </div>
+    <input id="pitch" type="range" step="0.1" value="0" aria-label="Pitch fader">
+    <div class="big" id="eb" style="margin-top:12px">–</div>
+    <div class="sub">BPM playing now</div>
+  </div>
+  <h2>Pitch needed to match</h2>
+  <input id="q" type="search" placeholder="Filter by track, record or label" autocomplete="off">
+  <div class="panel" id="res" style="margin-top:10px"></div>
 </div>
 
-<section>
-  <h2>Now playing</h2>
-  <div class="panel">
-    <div class="ctitle" id="curTitle">Nothing selected</div>
-    <div class="sub" id="curRec"></div>
-    <div class="row">
-      <div>
-        <label for="rng">Pitch range</label>
-        <select id="rng"><option value="8">±8%</option><option value="10">±10%</option><option value="16">±16%</option></select>
-      </div>
-      <div>
-        <label for="pitch">Pitch fader</label>
-        <div id="pv" style="font-size:22px;font-weight:700;padding-top:6px">0.0%</div>
-      </div>
-    </div>
-    <input id="pitch" type="range" min="-8" max="8" step="0.1" value="0" aria-label="Pitch fader">
-    <div style="margin-top:14px">
-      <div class="big" id="tgt">–</div>
-      <div class="sub" id="tgtNote"></div>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <button class="tap" id="tapLive" style="margin:0">Tap beat</button>
-      <button class="sec" id="tapReset" style="margin:0;height:64px">Reset</button>
-    </div>
-    <button class="sec" id="saveBpm" hidden style="margin-top:10px">Save as this record's BPM</button>
-  </div>
-</section>
-
-<section>
-  <h2>Pitch needed to match</h2>
-  <div class="panel" id="match"></div>
-  <div class="sub" id="missing" style="margin-top:8px"></div>
-</section>
+<div id="vCol" hidden>
+  <input id="cq" type="search" placeholder="Search label, record or track" autocomplete="off">
+  <button id="addRel">Add record</button>
+  <h2>Labels</h2>
+  <div id="lst"></div>
+  <h2>Backup</h2>
+  <div class="row"><button class="sec" id="bCopy">Copy</button><button class="sec" id="bSave">Save file</button></div>
+  <div class="row" style="margin-top:10px"><button class="sec" id="bLoad">Load from file</button><button class="sec" id="bTxt">Import from text</button></div>
+  <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+  <div id="bm" class="msg"></div>
+  <textarea id="io" placeholder="To import from text, paste a backup here and press “Import from text”." spellcheck="false"></textarea>
+</div>
 </main>
 
-<div id="ov" hidden>
-  <div class="ovin">
-    <div class="ovbar">
-      <button class="sec small" id="ovClose">Close</button>
-      <b id="ovTitle">Collection</b>
-    </div>
-
-    <div id="viewList">
-      <input id="q" type="search" placeholder="Search by name or record" autocomplete="off">
-      <div class="row" style="margin-top:12px">
-        <button id="newBtn" style="margin:0">Add record</button>
-        <button class="sec" id="noBpm" style="margin:0">No BPM only</button>
-      </div>
-      <div class="panel" style="margin-top:12px">
-        <div class="sub" style="margin-bottom:6px">Tap a record to set it as playing.</div>
-        <div id="list"></div>
-      </div>
-      <h2 style="margin:20px 0 10px">Backup</h2>
-      <div class="row">
-        <button class="sec" id="expCopy">Copy</button>
-        <button class="sec" id="expFile">Save file</button>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button class="sec" id="impFile">Load from file</button>
-        <button class="sec" id="impTxt">Import from text</button>
-      </div>
-      <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
-      <div id="bmsg" class="msg"></div>
-      <textarea id="io" placeholder="To import from text, paste a backup here and press “Import from text”." spellcheck="false"></textarea>
-    </div>
-
-    <div id="viewForm" hidden>
-      <div class="panel">
-        <label for="title">Artist – title</label>
-        <input id="title" autocomplete="off">
-        <label for="rec">Record (same name for all tracks on one record, optional)</label>
-        <input id="rec" list="recs" autocomplete="off" placeholder="e.g. VRS004">
-        <datalist id="recs"></datalist>
-        <label for="bpm">BPM at pitch 0</label>
-        <input id="bpm" type="number" inputmode="decimal" step="0.1" min="40" max="250">
-        <label for="tapPitch">Pitch while tapping (%, leave 0 if untouched)</label>
-        <input id="tapPitch" type="number" inputmode="decimal" step="0.1" value="0">
-        <div class="row" style="margin-top:12px">
-          <button class="tap sec" id="tapForm" style="margin:0">Tap beat</button>
-          <button class="sec" id="tapFormReset" style="margin:0;height:64px">Reset taps</button>
-        </div>
-        <div class="sub" id="tapInfo" style="margin-top:6px"></div>
-        <div class="err" id="err" role="alert"></div>
-        <div class="msg" id="ok" role="status"></div>
-        <button id="save">Add</button>
-        <button class="sec" id="back" style="margin-top:10px">Back to list</button>
-      </div>
-    </div>
-  </div>
-</div>
+<div id="ov" hidden><div class="in"><b id="ovT"></b><div id="ovB"></div></div></div>
 
 <script>
-const STORE = 'vinylbpm.v1';
-const SEED = [
-  'Perfume Advert – Big Gete Star','Mall Grab – Sun Ra EP','Mall Grab – Feel U','Moodymanc – Omlette',
-  'Phonique Feat. Ian Whitelaw – Our Time Our Chance','Hydergine – Diving Alone','Manuel Tur & Dplay – Rest Your Senses',
-  'Morgenklang – Lubenica E.P.','Sibling & Heavenchord – Lonesome Landscape','Jesus Gonsev – Next To Me',
-  'OOFT! / The Revenge – Part Three','Camelphat – One Hump Or Two EP','DJ Psychiatre – Moving Into Jazz',
-  'Andy Stott – Passed Me By','Andy Stott – We Stay Together','Bengoa – Make This Happen','Mathimidori – Ame Ga Furu EP',
-  'Jesus Gonsev – Love Stimulation E.P','David Alvarado – Transfiguration EP','DJ Hazard & Distorted Minds – Mr Happy / Super Drunk',
-  'DJ Yellow, Tiago Fragateiro & Tracey Kelliher – Special EP','Jesus Gonsev – Soul Legacy EP','Chaos In The CBD – Midnight In Peckham',
-  'Kerri Chandler – Atmosphere E.P. Vol. 1','DJ Mastra & Jon Donson – Out Of Nowhere','Spor / Audio – Molehill / Missing',
-  'Jesus Gonsev – Natural Deep EP','Jesus Gonsev – Changes EP','Ed Rush & Optical / Universal Project – Pacman (Ram Trilogy Remix) / Vessel',
-  'Ed Rush & Optical – Watermelon / Sick Note','Ed Rush & Optical – Gas Mask / Bacteria','DJ Yellow – E.p.'
-];
-const $ = id => document.getElementById(id);
-let st = { tracks: [], cur: null, pitch: 0, range: 8, seeded: false };
-let manual = null, manualTaps = 0, editId = null, lastRes = [], onlyNoBpm = false;
+const $ = id => document.getElementById(id), K = 'vinylbpm.lib.v1';
+let S = { rel: [], cur: null, pitch: 0, range: 8 }, lastR = [], open = new Set();
+try { Object.assign(S, JSON.parse(localStorage.getItem(K) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nm = s => String(s || '').trim().toLowerCase();
+const rn = r => [r.artist, r.title].filter(Boolean).join(' – ') || 'Untitled';
+const sg = p => (p > 0 ? '+' : '') + p.toFixed(1) + '%';
+const all = () => S.rel.flatMap(r => r.tracks.map(t => ({ t, r })));
+const find = id => all().find(x => x.t.id === id);
+const hay = x => nm(x.t.title + ' ' + rn(x.r) + ' ' + x.r.label + ' ' + x.r.cat);
+const sub = x => esc(rn(x.r)) + (x.r.label ? ' · ' + esc(x.r.label) : '');
+const LBL = r => r.label || 'No label';
 
-try { Object.assign(st, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
-if (!st.seeded) {
-  st.tracks = SEED.map((t, i) => ({ id: 's' + i, title: t, rec: '', bpm: null }));
-  st.seeded = true;
-}
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {} };
-save();
-
-const sign = p => (p > 0 ? '+' : '') + p.toFixed(1) + '%';
-const r1 = x => Math.round(x * 10) / 10;
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const norm = s => String(s || '').trim().toLowerCase();
-const getCur = () => st.tracks.find(t => t.id === st.cur) || null;
-const targetBpm = () => { const c = getCur(); return manual || (c && c.bpm ? c.bpm * (1 + st.pitch / 100) : null); };
-
-// ---- tap tempo ----
-function makeTapper(onBpm) {
-  let ts = [];
-  return {
-    tap() {
-      const n = performance.now();
-      if (ts.length && n - ts[ts.length - 1] > 2000) ts = [];
-      ts.push(n); if (ts.length > 10) ts.shift();
-      if (ts.length >= 3) onBpm((60000 * (ts.length - 1)) / (ts[ts.length - 1] - ts[0]), ts.length);
-      else onBpm(null, ts.length);
-    },
-    reset() { ts = []; }
-  };
-}
-const liveTap = makeTapper((bpm, n) => { manual = bpm ? r1(bpm) : null; manualTaps = n; render(); });
-const formTap = makeTapper((bpm, n) => {
-  if (bpm) {
-    const p = parseFloat($('tapPitch').value) || 0;
-    $('bpm').value = r1(bpm / (1 + p / 100));
-    $('tapInfo').textContent = n + ' taps: ' + r1(bpm) + ' BPM measured';
-  } else $('tapInfo').textContent = n + ' tap' + (n > 1 ? 's' : '') + ', keep tapping…';
-});
-
-// ---- main screen ----
-function render() {
-  if (!getCur()) st.cur = null;
-  $('openCol').textContent = 'Collection (' + st.tracks.length + ')';
-  $('rng').value = String(st.range);
-  const p = $('pitch');
-  p.min = -st.range; p.max = st.range;
-  st.pitch = Math.max(-st.range, Math.min(st.range, st.pitch));
-  p.value = st.pitch;
-  $('pv').textContent = sign(st.pitch);
-  const cur = getCur(), tgt = targetBpm();
-  $('curTitle').textContent = cur ? cur.title : 'Nothing selected';
-  $('curRec').textContent = cur ? (cur.rec ? 'Record: ' + cur.rec : '') : 'Open the collection and tap a record, or just tap the beat.';
-  $('tgt').textContent = tgt ? tgt.toFixed(1) + ' BPM' : '–';
-  $('tgtNote').textContent = manual ? 'Tapped (' + manualTaps + ' taps)'
-    : cur && cur.bpm ? cur.bpm + ' BPM at pitch 0, now ' + sign(st.pitch)
-    : cur ? 'No BPM saved for this record. Tap the beat to measure it.' : 'Pick a record with BPM or tap the beat.';
-  $('saveBpm').hidden = !(cur && manual);
-  renderMatch(tgt, cur);
-}
-
-function renderMatch(tgt, cur) {
-  const box = $('match');
-  lastRes = [];
-  const noBpm = st.tracks.filter(t => !t.bpm).length;
-  $('missing').textContent = noBpm ? noBpm + ' record' + (noBpm > 1 ? 's' : '') + ' without BPM are not listed. Add them in the collection.' : '';
-  if (!tgt) { box.innerHTML = '<div class="empty">Waiting for a playing record or tapped BPM.</div>'; return; }
-  for (const t of st.tracks) {
-    if (!t.bpm || (cur && t.id === cur.id)) continue;
-    if (cur && norm(cur.rec) && norm(cur.rec) === norm(t.rec)) continue; // same record
-    let best = null;
-    for (const m of [1, 2, 0.5]) {
-      const pp = (tgt / (t.bpm * m) - 1) * 100;
-      if (Math.abs(pp) <= st.range && (!best || Math.abs(pp) < Math.abs(best.p))) best = { p: pp, m };
-    }
-    if (best) lastRes.push({ t, p: best.p, m: best.m });
-  }
-  lastRes.sort((a, b) => Math.abs(a.p) - Math.abs(b.p));
-  box.innerHTML = lastRes.length ? lastRes.map((x, i) => {
-    const a = Math.abs(x.p), c = a <= 3 ? 0 : a <= 6 ? 1 : 2;
-    return `
-    <div class="item pick" data-i="${i}" role="button" tabindex="0">
-      <div class="tag t${c}">${sign(x.p)}</div>
-      <div class="info">
-        <div class="name">${esc(x.t.title)}</div>
-        <div class="sub">${x.t.bpm} BPM${x.m === 2 ? ' · double-time' : x.m === 0.5 ? ' · half-time' : ''}${x.t.rec ? ' · ' + esc(x.t.rec) : ''}</div>
-      </div>
-    </div>`;
-  }).join('') + '<div class="empty">Tap a record to set it as playing at that pitch.</div>'
-    : '<div class="empty">Nothing in range. Change the pitch range or add BPMs.</div>';
-}
-
-// ---- collection window ----
-function openOv() { $('ov').hidden = false; document.body.style.overflow = 'hidden'; showList(); }
-function closeOv() { $('ov').hidden = true; document.body.style.overflow = ''; }
-function showList() {
-  $('viewForm').hidden = true; $('viewList').hidden = false; $('ovClose').hidden = false;
-  $('ovTitle').textContent = 'Collection (' + st.tracks.length + ')';
-  renderList();
-}
-function renderList() {
-  const recs = [...new Set(st.tracks.map(t => t.rec).filter(Boolean))].sort();
-  $('recs').innerHTML = recs.map(r => `<option value="${esc(r)}">`).join('');
-  $('noBpm').style.borderColor = onlyNoBpm ? 'var(--label)' : '';
-  const q = norm($('q').value);
-  const rows = st.tracks.filter(t => (!q || norm(t.title).includes(q) || norm(t.rec).includes(q)) && (!onlyNoBpm || !t.bpm))
-    .sort((a, b) => a.title.localeCompare(b.title));
-  $('list').innerHTML = rows.length ? rows.map(t => `
-    <div class="item">
-      <div class="info pick" data-pick="${t.id}" role="button" tabindex="0">
-        <div class="name">${esc(t.title)}</div>
-        <div class="sub">${t.bpm ? t.bpm + ' BPM' : 'no BPM yet'}${t.rec ? ' · ' + esc(t.rec) : ''}</div>
-      </div>
-      <button class="x" data-edit="${t.id}" aria-label="Edit ${esc(t.title)}">✎</button>
-      <button class="x" data-del="${t.id}" aria-label="Delete ${esc(t.title)}">✕</button>
-    </div>`).join('') : '<div class="empty">' + (st.tracks.length ? 'Nothing found.' : 'Empty.') + '</div>';
-}
-function showForm(id) {
-  editId = id || null;
-  const t = id ? st.tracks.find(x => x.id === id) : null;
-  $('title').value = t ? t.title : '';
-  $('rec').value = t ? t.rec || '' : $('rec').value;
-  $('bpm').value = t && t.bpm ? t.bpm : '';
-  $('tapPitch').value = 0;
-  $('tapInfo').textContent = ''; $('err').textContent = ''; $('ok').textContent = '';
-  formTap.reset();
-  $('save').textContent = t ? 'Save' : 'Add';
-  $('ovTitle').textContent = t ? 'Edit record' : 'New record';
-  $('viewList').hidden = true; $('viewForm').hidden = false; $('ovClose').hidden = true;
-  $('ov').scrollTop = 0;
-}
-
-$('openCol').onclick = openOv;
-$('ovClose').onclick = closeOv;
-$('back').onclick = showList;
-$('newBtn').onclick = () => showForm(null);
-$('noBpm').onclick = () => { onlyNoBpm = !onlyNoBpm; renderList(); };
-$('q').oninput = renderList;
-$('tapForm').onclick = () => formTap.tap();
-$('tapFormReset').onclick = () => { formTap.reset(); $('tapInfo').textContent = 'Taps cleared.'; };
-
-$('list').onclick = e => {
-  const b = e.target.closest('[data-edit],[data-del],[data-pick]');
-  if (!b) return;
-  if (b.dataset.edit) return showForm(b.dataset.edit);
-  if (b.dataset.del) {
-    const t = st.tracks.find(x => x.id === b.dataset.del);
-    if (!confirm('Delete “' + t.title + '”?')) return;
-    st.tracks = st.tracks.filter(x => x.id !== t.id);
-    save(); render(); showList();
+// ---- Mix ----
+function mix() {
+  const c = find(S.cur); if (!c) S.cur = null;
+  S.pitch = Math.max(-S.range, Math.min(S.range, S.pitch));
+  const p = $('pitch'); p.min = -S.range; p.max = S.range; p.value = S.pitch;
+  $('rng').value = S.range; $('pv').textContent = sg(S.pitch);
+  lastR = [];
+  if (!c || !c.t.bpm) {
+    $('cT').textContent = c ? c.t.title : 'Nothing selected';
+    $('cS').textContent = c ? 'No BPM saved. Collection → edit track → tap the beat.' : 'Choose a track that has a BPM.';
+    $('eb').textContent = '–';
+    $('res').innerHTML = '<div class="empty">Waiting for a playing track with BPM.</div>';
     return;
   }
-  st.cur = b.dataset.pick; st.pitch = 0; manual = null; liveTap.reset(); save(); render(); closeOv();
+  $('cT').textContent = c.t.title;
+  $('cS').textContent = rn(c.r) + (c.r.label ? ' · ' + c.r.label : '') + ' · ' + c.t.bpm + ' BPM at pitch 0';
+  const eb = c.t.bpm * (1 + S.pitch / 100); $('eb').textContent = eb.toFixed(1);
+  const q = nm($('q').value);
+  for (const x of all()) {
+    if (x.r.id === c.r.id || !x.t.bpm || (q && !hay(x).includes(q))) continue; // same record = same turntable
+    let b = null;
+    for (const m of [1, 2, .5]) {
+      const pp = (eb / (x.t.bpm * m) - 1) * 100;
+      if (Math.abs(pp) <= S.range && (!b || Math.abs(pp) < Math.abs(b.p))) b = { p: pp, m };
+    }
+    if (b) lastR.push({ ...x, ...b });
+  }
+  lastR.sort((a, b) => Math.abs(a.p) - Math.abs(b.p));
+  $('res').innerHTML = lastR.length ? lastR.map((x, i) => `
+    <div class="item pick" data-i="${i}" role="button" tabindex="0">
+      <div class="tag">${sg(x.p)}</div>
+      <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM${x.m == 2 ? ' · ×2' : x.m == .5 ? ' · ÷2' : ''}</div></div>
+    </div>`).join('') + '<div class="empty">Tap a track to make it the playing one at that pitch.</div>'
+    : '<div class="empty">Nothing reachable within ±' + S.range + '%. Tracks without BPM are not listed.</div>';
+}
+$('res').onclick = e => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  const x = lastR[+b.dataset.i]; S.cur = x.t.id;
+  S.pitch = Math.max(-S.range, Math.min(S.range, Math.round(x.p * 10) / 10));
+  save(); render(); scrollTo(0, 0);
+};
+$('rng').onchange = e => { S.range = +e.target.value; save(); render(); };
+$('pitch').oninput = e => { S.pitch = +e.target.value; mix(); };
+$('pitch').onchange = save;
+$('q').oninput = mix;
+
+// ---- Collection (label → record → tracks) ----
+function col() {
+  const q = nm($('cq').value), g = {};
+  for (const r of S.rel) {
+    const ok = !q || nm(LBL(r) + ' ' + rn(r) + ' ' + r.cat + ' ' + r.tracks.map(t => t.title).join(' ')).includes(q);
+    if (ok) (g[LBL(r)] = g[LBL(r)] || []).push(r);
+  }
+  const names = Object.keys(g).sort((a, b) => a.localeCompare(b));
+  $('lst').innerHTML = names.length ? names.map(l => `
+    <details data-l="${esc(l)}"${q || open.has(l) ? ' open' : ''}>
+      <summary>${esc(l)} <span class="sub">(${g[l].length})</span></summary>
+      ${g[l].sort((a, b) => rn(a).localeCompare(rn(b))).map(r => `
+      <div class="rel">
+        <div class="rh"><div class="info">${esc(rn(r))}<div class="sub">${esc(r.cat)}</div></div>
+          <button class="x" data-er="${r.id}" aria-label="Edit record">✎</button>
+          <button class="x" data-dr="${r.id}" aria-label="Delete record">✕</button></div>
+        ${r.tracks.map(t => `
+        <div class="item"><div class="info">${esc(t.title)}</div><div class="sub">${t.bpm ? t.bpm + ' BPM' : 'no BPM'}</div>
+          <button class="x" data-et="${r.id}|${t.id}" aria-label="Edit track">✎</button>
+          <button class="x" data-dt="${r.id}|${t.id}" aria-label="Delete track">✕</button></div>`).join('')}
+        <button class="sec add" data-at="${r.id}">+ Add track</button>
+      </div>`).join('')}
+    </details>`).join('') : '<div class="empty">' + (S.rel.length ? 'Nothing found.' : 'Empty. Add a record or load a backup.') + '</div>';
+}
+$('lst').addEventListener('toggle', e => {
+  const l = e.target.dataset && e.target.dataset.l;
+  if (l === undefined || $('cq').value) return;
+  e.target.open ? open.add(l) : open.delete(l);
+}, true);
+$('cq').oninput = col;
+$('lst').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.er) return relForm(d.er);
+  if (d.at) return trForm(d.at);
+  if (d.et) return trForm(...d.et.split('|'));
+  if (d.dr) {
+    const r = S.rel.find(x => x.id === d.dr);
+    if (confirm('Delete "' + rn(r) + '" and all its tracks?')) { S.rel = S.rel.filter(x => x !== r); save(); render(); }
+  } else if (d.dt) {
+    const [rid, tid] = d.dt.split('|'), r = S.rel.find(x => x.id === rid), t = r.tracks.find(x => x.id === tid);
+    if (confirm('Delete track "' + t.title + '"?')) { r.tracks = r.tracks.filter(x => x !== t); save(); render(); }
+  }
 };
 
-$('save').onclick = () => {
-  const title = $('title').value.trim(), rec = $('rec').value.trim();
-  const raw = $('bpm').value.trim(), bpm = raw === '' ? null : parseFloat(raw);
-  $('ok').textContent = '';
-  if (!title) return void ($('err').textContent = 'Enter a name.');
-  if (bpm !== null && !(bpm >= 40 && bpm <= 250)) return void ($('err').textContent = 'BPM must be between 40 and 250, or empty.');
-  $('err').textContent = '';
-  const b = bpm === null ? null : r1(bpm);
-  if (editId) {
-    Object.assign(st.tracks.find(x => x.id === editId), { title, rec, bpm: b });
-    save(); render(); showList();
-  } else {
-    st.tracks.push({ id: String(Date.now()) + Math.floor(Math.random() * 1000), title, rec, bpm: b });
-    save(); render();
-    $('title').value = ''; $('bpm').value = ''; $('tapInfo').textContent = ''; formTap.reset();
-    $('ok').textContent = 'Added: ' + title;
-    $('title').focus();
-  }
+// ---- forms ----
+const ov = (t, h) => { $('ovT').textContent = t; $('ovB').innerHTML = h; $('ov').hidden = false; document.body.style.overflow = 'hidden'; $('ov').scrollTop = 0; };
+const closeOv = () => { $('ov').hidden = true; document.body.style.overflow = ''; };
+function formUI(t, h, fn) {
+  ov(t, h + '<div class="err" id="er"></div><button id="sv">Save</button><button class="sec" id="cn" style="margin-top:10px">Cancel</button>');
+  $('cn').onclick = closeOv;
+  $('sv').onclick = () => { const e = fn(); if (e) $('er').textContent = e; else { save(); closeOv(); render(); } };
+}
+function relForm(id) {
+  const r = id ? S.rel.find(x => x.id === id) : { label: '', artist: '', title: '', cat: '' };
+  const labels = [...new Set(S.rel.map(x => x.label).filter(Boolean))].sort();
+  formUI(id ? 'Edit record' : 'New record', `
+    <label for="fl">Label</label><input id="fl" list="ll" value="${esc(r.label)}" autocomplete="off">
+    <datalist id="ll">${labels.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
+    <label for="fa">Artist</label><input id="fa" value="${esc(r.artist)}" autocomplete="off">
+    <label for="ft">Album / EP title</label><input id="ft" value="${esc(r.title)}" autocomplete="off">
+    <label for="fc">Catalogue no.</label><input id="fc" value="${esc(r.cat)}" autocomplete="off">`, () => {
+    const v = { label: $('fl').value.trim(), artist: $('fa').value.trim(), title: $('ft').value.trim(), cat: $('fc').value.trim() };
+    if (!v.artist && !v.title) return 'Enter an artist or a title.';
+    if (id) Object.assign(r, v); else S.rel.push({ id: uid(), ...v, tracks: [] });
+    open.add(v.label || 'No label');
+  });
+}
+function trForm(rid, tid) {
+  const r = S.rel.find(x => x.id === rid), t = tid ? r.tracks.find(x => x.id === tid) : { title: '', bpm: 0 };
+  let ts = [];
+  formUI(tid ? 'Edit track' : 'New track', `
+    <div class="sub">${esc(rn(r))}</div>
+    <label for="tt">Track title (side / number optional)</label><input id="tt" value="${esc(t.title)}" autocomplete="off">
+    <label for="tb">BPM at pitch 0</label><input id="tb" type="number" inputmode="decimal" step="0.1" min="40" max="250" value="${t.bpm || ''}">
+    <label for="tp">Pitch fader while tapping (%, 0 if untouched)</label><input id="tp" type="number" inputmode="decimal" step="0.1" value="0">
+    <button class="tap sec" id="tap" style="margin-top:12px">Tap beat</button><div class="sub" id="ti"></div>`, () => {
+    const title = $('tt').value.trim(), raw = $('tb').value.trim(), b = raw === '' ? 0 : parseFloat(raw);
+    if (!title) return 'Enter a title.';
+    if (b && !(b >= 40 && b <= 250)) return 'BPM must be 40–250, or empty.';
+    if (tid) Object.assign(t, { title, bpm: b }); else r.tracks.push({ id: uid(), title, bpm: b });
+    open.add(LBL(r));
+  });
+  $('tap').onpointerdown = ev => {
+    ev.preventDefault();
+    const n = performance.now();
+    if (ts.length && n - ts[ts.length - 1] > 2000) ts = [];
+    ts.push(n); ts = ts.slice(-10);
+    if (ts.length < 3) { $('ti').textContent = ts.length + ' tap(s), keep going…'; return; }
+    const m = 60000 * (ts.length - 1) / (ts[ts.length - 1] - ts[0]), p = parseFloat($('tp').value) || 0;
+    $('tb').value = Math.round(m / (1 + p / 100) * 10) / 10;
+    $('ti').textContent = ts.length + ' taps · measured ' + m.toFixed(1) + ' BPM';
+  };
+}
+$('addRel').onclick = () => relForm();
+
+// ---- track picker ----
+$('pick').onclick = () => {
+  ov('Choose playing track', '<input id="pq" type="search" placeholder="Search" autocomplete="off"><div id="pl"></div><button class="sec" id="cn" style="margin-top:12px">Close</button>');
+  $('cn').onclick = closeOv;
+  const draw = () => {
+    const q = nm($('pq').value);
+    const rows = all().filter(x => x.t.bpm && (!q || hay(x).includes(q)))
+      .sort((a, b) => LBL(a.r).localeCompare(LBL(b.r)) || rn(a.r).localeCompare(rn(b.r)));
+    $('pl').innerHTML = rows.length ? rows.map(x => `
+      <div class="item pick" data-id="${x.t.id}" role="button" tabindex="0">
+        <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM</div></div></div>`).join('')
+      : '<div class="empty">No tracks with BPM yet. Add BPM in Collection.</div>';
+  };
+  $('pq').oninput = draw; draw();
+  $('pl').onclick = e => {
+    const b = e.target.closest('[data-id]'); if (!b) return;
+    S.cur = b.dataset.id; S.pitch = 0; save(); closeOv(); render();
+  };
 };
 
 // ---- backup ----
-const bmsg = (t, bad) => { $('bmsg').textContent = t; $('bmsg').className = bad ? 'err' : 'msg'; };
-const dump = () => JSON.stringify(st.tracks.map(({ title, rec, bpm }) => ({ title, rec, bpm })));
-
-$('expCopy').onclick = async () => {
-  if (!st.tracks.length) return bmsg('Collection is empty.', true);
-  const text = dump();
-  $('io').value = text;
-  try { await navigator.clipboard.writeText(text); bmsg('Copied ' + st.tracks.length + ' records. Paste it into a note.'); }
-  catch (e) { $('io').select(); bmsg('Auto-copy failed. The text below is selected: press and hold it, then choose Copy.', true); }
+const bm = (t, bad) => { $('bm').textContent = t; $('bm').className = bad ? 'err' : 'msg'; };
+const dump = () => JSON.stringify({ rel: S.rel });
+$('bCopy').onclick = async () => {
+  if (!S.rel.length) return bm('Collection is empty.', 1);
+  $('io').value = dump();
+  try { await navigator.clipboard.writeText(dump()); bm('Copied. Paste it into notes or a message to yourself.'); }
+  catch (e) { $('io').select(); bm('Auto-copy failed. The text below is selected: press and hold it, then choose Copy.', 1); }
 };
-$('expFile').onclick = async () => {
-  if (!st.tracks.length) return bmsg('Collection is empty.', true);
-  const name = 'vinylbpm-backup.json';
-  const file = new File([dump()], name, { type: 'application/json' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'VinylBPM backup' }); return bmsg('Done.'); }
+$('bSave').onclick = async () => {
+  if (!S.rel.length) return bm('Collection is empty.', 1);
+  const f = new File([dump()], 'vinylbpm-backup.json', { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title: 'VinylBPM backup' }); return bm('Done.'); }
     catch (e) { if (e.name === 'AbortError') return; }
   }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  bmsg('Downloaded ' + name + '.');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  bm('File downloaded.');
 };
-function importJson(text) {
+function imp(text) {
   try {
-    const arr = JSON.parse(text);
-    const ok = arr.filter(t => t && t.title).map((t, i) => {
-      const b = parseFloat(t.bpm);
-      return { id: String(Date.now() + i), title: String(t.title).trim(), rec: String(t.rec || '').trim(), bpm: b >= 40 && b <= 250 ? r1(b) : null };
-    });
-    if (!ok.length) throw 0;
-    const sig = t => norm(t.title) + '|' + norm(t.rec);
-    const have = new Set(st.tracks.map(sig));
-    const fresh = ok.filter(t => !have.has(sig(t)));
-    st.tracks = st.tracks.concat(fresh);
-    $('io').value = ''; save(); render(); renderList();
-    bmsg('Added ' + fresh.length + (ok.length > fresh.length ? ', skipped duplicates: ' + (ok.length - fresh.length) : '') + '.');
-  } catch (e) { bmsg('Could not read the backup.', true); }
+    const d = JSON.parse(text); let rels;
+    if (Array.isArray(d)) { // flat list of tracks {title, rec, bpm}
+      const m = {};
+      d.forEach(t => { if (t && t.title) (m[t.rec || t.title] = m[t.rec || t.title] || { title: t.rec || t.title, tracks: [] }).tracks.push({ title: t.title, bpm: t.bpm }); });
+      rels = Object.values(m);
+    } else rels = d.rel;
+    if (!Array.isArray(rels)) throw 0;
+    let a = 0, n = 0;
+    for (const r of rels) {
+      if (!r || !Array.isArray(r.tracks)) continue;
+      let x = S.rel.find(y => nm(y.label) === nm(r.label) && nm(rn(y)) === nm(rn(r)));
+      if (!x) { x = { id: uid(), label: String(r.label || ''), artist: String(r.artist || ''), title: String(r.title || ''), cat: String(r.cat || ''), tracks: [] }; S.rel.push(x); a++; }
+      for (const t of r.tracks) {
+        if (!t || !t.title || x.tracks.some(y => nm(y.title) === nm(t.title))) continue;
+        x.tracks.push({ id: uid(), title: String(t.title), bpm: +t.bpm || 0 }); n++;
+      }
+    }
+    $('io').value = ''; save(); render(); bm('Added: ' + a + ' records, ' + n + ' tracks.');
+  } catch (e) { bm('Could not read that backup.', 1); }
 }
-$('impTxt').onclick = () => importJson($('io').value);
-$('impFile').onclick = () => $('file').click();
-$('file').onchange = async e => { const f = e.target.files[0]; if (f) importJson(await f.text()); e.target.value = ''; };
+$('bTxt').onclick = () => imp($('io').value);
+$('bLoad').onclick = () => $('file').click();
+$('file').onchange = async e => { const f = e.target.files[0]; if (f) imp(await f.text()); e.target.value = ''; };
 
-// ---- main controls ----
-$('rng').onchange = e => { st.range = +e.target.value; save(); render(); };
-$('pitch').oninput = e => {
-  const old = st.pitch, v = +e.target.value, cur = getCur();
-  st.pitch = v;
-  if (manual) { if (cur && cur.bpm) manual = null; else manual = r1(manual * (1 + v / 100) / (1 + old / 100)); }
-  render();
-};
-$('pitch').onchange = save;
-$('tapLive').onclick = () => liveTap.tap();
-$('tapReset').onclick = () => { liveTap.reset(); manual = null; manualTaps = 0; render(); };
-$('saveBpm').onclick = () => {
-  const cur = getCur();
-  if (!cur || !manual) return;
-  cur.bpm = r1(manual / (1 + st.pitch / 100));
-  manual = null; liveTap.reset(); save(); render();
-};
-$('match').onclick = e => {
-  const b = e.target.closest('[data-i]');
-  if (!b) return;
-  const x = lastRes[+b.dataset.i];
-  st.cur = x.t.id;
-  st.pitch = Math.max(-st.range, Math.min(st.range, r1(x.p)));
-  manual = null; liveTap.reset(); save(); render(); window.scrollTo(0, 0);
-};
-
+// ---- tabs / start ----
+const tab = m => { $('vMix').hidden = m; $('vCol').hidden = !m; $('tMix').className = m ? '' : 'on'; $('tCol').className = m ? 'on' : ''; };
+$('tMix').onclick = () => tab(0); $('tCol').onclick = () => tab(1);
+function render() { mix(); col(); }
 render();
+if (!S.rel.length) tab(1);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
