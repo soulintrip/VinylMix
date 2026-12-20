@@ -1,6 +1,6 @@
 {
-  "name": "VinylMix",
-  "short_name": "VinylMix",
+  "name": "VinylBPM",
+  "short_name": "VinylBPM",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
