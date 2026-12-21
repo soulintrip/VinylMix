@@ -35,7 +35,7 @@ details{background:var(--sf);border-radius:10px;margin-bottom:8px;padding:0 14px
 .add{margin:8px 0 0}
 .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}.msg{color:var(--ok);font-size:14px;margin-top:8px}
 .tap{height:72px;font-size:20px}
-#ov{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#ov,#bkOv{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 textarea{height:80px;margin-top:10px}
 </style>
 </head>
@@ -63,18 +63,23 @@ textarea{height:80px;margin-top:10px}
 </div>
 
 <div id="vCol" hidden>
-  <input id="cq" type="search" placeholder="Search label, record or track" autocomplete="off">
+  <input id="cq" type="search" placeholder="Search artist, record or track" autocomplete="off">
   <button id="addRel">Add record</button>
   <h2>Labels</h2>
   <div id="lst"></div>
+  <button class="sec" id="bkOpen" style="margin-top:18px">Backup / import</button>
+</div>
+</main>
+
+<div id="bkOv" hidden><div class="in">
+  <button class="sec" id="bkClose" style="width:auto;padding:10px 14px">Close</button>
   <h2>Backup</h2>
   <div class="row"><button class="sec" id="bCopy">Copy</button><button class="sec" id="bSave">Save file</button></div>
   <div class="row" style="margin-top:10px"><button class="sec" id="bLoad">Load from file</button><button class="sec" id="bTxt">Import from text</button></div>
-  <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+  <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
   <div id="bm" class="msg"></div>
-  <textarea id="io" placeholder="To import from text, paste a backup here and press “Import from text”." spellcheck="false"></textarea>
-</div>
-</main>
+  <textarea id="io" placeholder="Paste a backup (JSON) or a track list (“1. Artist – Title” with tracks under each), then press “Import from text”." spellcheck="false"></textarea>
+</div></div>
 
 <div id="ov" hidden><div class="in"><b id="ovT"></b><div id="ovB"></div></div></div>
 
@@ -90,9 +95,9 @@ const rn = r => [r.artist, r.title].filter(Boolean).join(' – ') || 'Untitled';
 const sg = p => (p > 0 ? '+' : '') + p.toFixed(1) + '%';
 const all = () => S.rel.flatMap(r => r.tracks.map(t => ({ t, r })));
 const find = id => all().find(x => x.t.id === id);
-const hay = x => nm(x.t.title + ' ' + rn(x.r) + ' ' + x.r.label + ' ' + x.r.cat);
-const sub = x => esc(rn(x.r)) + (x.r.label ? ' · ' + esc(x.r.label) : '');
-const LBL = r => r.label || 'No label';
+const hay = x => nm(x.t.title + ' ' + rn(x.r) + ' ' + x.r.cat);
+const sub = x => esc(rn(x.r));
+const GRP = r => r.artist || 'No artist';
 
 // ---- Mix ----
 function mix() {
@@ -109,7 +114,7 @@ function mix() {
     return;
   }
   $('cT').textContent = c.t.title;
-  $('cS').textContent = rn(c.r) + (c.r.label ? ' · ' + c.r.label : '') + ' · ' + c.t.bpm + ' BPM at pitch 0';
+  $('cS').textContent = rn(c.r) + ' · ' + c.t.bpm + ' BPM at pitch 0';
   const eb = c.t.bpm * (1 + S.pitch / 100); $('eb').textContent = eb.toFixed(1);
   const q = nm($('q').value);
   for (const x of all()) {
@@ -144,16 +149,16 @@ $('q').oninput = mix;
 function col() {
   const q = nm($('cq').value), g = {};
   for (const r of S.rel) {
-    const ok = !q || nm(LBL(r) + ' ' + rn(r) + ' ' + r.cat + ' ' + r.tracks.map(t => t.title).join(' ')).includes(q);
-    if (ok) (g[LBL(r)] = g[LBL(r)] || []).push(r);
+    const ok = !q || nm(rn(r) + ' ' + r.cat + ' ' + r.tracks.map(t => t.title).join(' ')).includes(q);
+    if (ok) (g[GRP(r)] = g[GRP(r)] || []).push(r);
   }
   const names = Object.keys(g).sort((a, b) => a.localeCompare(b));
   $('lst').innerHTML = names.length ? names.map(l => `
     <details data-l="${esc(l)}"${q || open.has(l) ? ' open' : ''}>
       <summary>${esc(l)} <span class="sub">(${g[l].length})</span></summary>
-      ${g[l].sort((a, b) => rn(a).localeCompare(rn(b))).map(r => `
+      ${g[l].sort((a, b) => (a.title || '').localeCompare(b.title || '')).map(r => `
       <div class="rel">
-        <div class="rh"><div class="info">${esc(rn(r))}<div class="sub">${esc(r.cat)}</div></div>
+        <div class="rh"><div class="info">${esc(r.title || rn(r))}<div class="sub">${esc(r.cat)}</div></div>
           <button class="x" data-er="${r.id}" aria-label="Edit record">✎</button>
           <button class="x" data-dr="${r.id}" aria-label="Delete record">✕</button></div>
         ${r.tracks.map(t => `
@@ -194,18 +199,17 @@ function formUI(t, h, fn) {
   $('sv').onclick = () => { const e = fn(); if (e) $('er').textContent = e; else { save(); closeOv(); render(); } };
 }
 function relForm(id) {
-  const r = id ? S.rel.find(x => x.id === id) : { label: '', artist: '', title: '', cat: '' };
-  const labels = [...new Set(S.rel.map(x => x.label).filter(Boolean))].sort();
+  const r = id ? S.rel.find(x => x.id === id) : { artist: '', title: '', cat: '' };
+  const artists = [...new Set(S.rel.map(x => x.artist).filter(Boolean))].sort();
   formUI(id ? 'Edit record' : 'New record', `
-    <label for="fl">Label</label><input id="fl" list="ll" value="${esc(r.label)}" autocomplete="off">
-    <datalist id="ll">${labels.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
-    <label for="fa">Artist</label><input id="fa" value="${esc(r.artist)}" autocomplete="off">
+    <label for="fa">Artist</label><input id="fa" list="ll" value="${esc(r.artist)}" autocomplete="off">
+    <datalist id="ll">${artists.map(a => `<option value="${esc(a)}">`).join('')}</datalist>
     <label for="ft">Album / EP title</label><input id="ft" value="${esc(r.title)}" autocomplete="off">
     <label for="fc">Catalogue no.</label><input id="fc" value="${esc(r.cat)}" autocomplete="off">`, () => {
-    const v = { label: $('fl').value.trim(), artist: $('fa').value.trim(), title: $('ft').value.trim(), cat: $('fc').value.trim() };
+    const v = { artist: $('fa').value.trim(), title: $('ft').value.trim(), cat: $('fc').value.trim() };
     if (!v.artist && !v.title) return 'Enter an artist or a title.';
     if (id) Object.assign(r, v); else S.rel.push({ id: uid(), ...v, tracks: [] });
-    open.add(v.label || 'No label');
+    open.add(v.artist || 'No artist');
   });
 }
 function trForm(rid, tid) {
@@ -221,7 +225,7 @@ function trForm(rid, tid) {
     if (!title) return 'Enter a title.';
     if (b && !(b >= 40 && b <= 250)) return 'BPM must be 40–250, or empty.';
     if (tid) Object.assign(t, { title, bpm: b }); else r.tracks.push({ id: uid(), title, bpm: b });
-    open.add(LBL(r));
+    open.add(GRP(r));
   });
   $('tap').onpointerdown = ev => {
     ev.preventDefault();
@@ -243,7 +247,7 @@ $('pick').onclick = () => {
   const draw = () => {
     const q = nm($('pq').value);
     const rows = all().filter(x => x.t.bpm && (!q || hay(x).includes(q)))
-      .sort((a, b) => LBL(a.r).localeCompare(LBL(b.r)) || rn(a.r).localeCompare(rn(b.r)));
+      .sort((a, b) => rn(a.r).localeCompare(rn(b.r)));
     $('pl').innerHTML = rows.length ? rows.map(x => `
       <div class="item pick" data-id="${x.t.id}" role="button" tabindex="0">
         <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM</div></div></div>`).join('')
@@ -276,7 +280,34 @@ $('bSave').onclick = async () => {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   bm('File downloaded.');
 };
+const tk = s => nm(s).replace(/^.*?\s[–—-]\s/, '').replace(/\s*\([a-d]\d{0,2}\)\s*$/, '').replace(/[^\p{L}\p{N}]+/gu, '');
+// Plain list: "29. Artist – Title" starts a record, the lines under it are its tracks.
+function impList(text) {
+  const k = s => nm(s).replace(/\([^)]*\)/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+  let cur = null, a = 0, n = 0, skip = 0;
+  for (let line of text.split(/\r?\n/)) {
+    line = line.trim(); if (!line) continue;
+    const h = line.match(/^\d+[.)]\s+(.+)$/);
+    if (h) {
+      const i = h[1].search(/\s[–—-]\s/);
+      if (i < 0) { cur = null; continue; } // section heading, not a record
+      cur = S.rel.find(r => k(rn(r)) === k(h[1]));
+      if (!cur) {
+        cur = { id: uid(), artist: h[1].slice(0, i).trim(), title: h[1].slice(i).replace(/^\s[–—-]\s/, '').trim(), cat: '', tracks: [] };
+        S.rel.push(cur); a++;
+      }
+      continue;
+    }
+    if (!cur) { skip++; continue; }
+    const title = line.replace(/^[-•*]\s+/, '');
+    if (!cur.tracks.some(t => tk(t.title) === tk(title))) { cur.tracks.push({ id: uid(), title, bpm: 0 }); n++; }
+  }
+  if (!a && !n) return bm('Nothing to add. Use JSON, or a list: "1. Artist – Title" lines with track names under each.', 1);
+  save(); render(); $('io').value = '';
+  bm('List imported: ' + a + ' new records, ' + n + ' new tracks' + (skip ? ', ' + skip + ' lines skipped (no record above them)' : '') + '.');
+}
 function imp(text) {
+  if (!/^\s*[\[{]/.test(text)) return impList(text);
   try {
     const d = JSON.parse(text); let rels;
     if (Array.isArray(d)) { // flat list of tracks {title, rec, bpm}
@@ -288,10 +319,10 @@ function imp(text) {
     let a = 0, n = 0;
     for (const r of rels) {
       if (!r || !Array.isArray(r.tracks)) continue;
-      let x = S.rel.find(y => nm(y.label) === nm(r.label) && nm(rn(y)) === nm(rn(r)));
-      if (!x) { x = { id: uid(), label: String(r.label || ''), artist: String(r.artist || ''), title: String(r.title || ''), cat: String(r.cat || ''), tracks: [] }; S.rel.push(x); a++; }
+      let x = S.rel.find(y => nm(rn(y)) === nm(rn(r)));
+      if (!x) { x = { id: uid(), artist: String(r.artist || ''), title: String(r.title || ''), cat: String(r.cat || ''), tracks: [] }; S.rel.push(x); a++; }
       for (const t of r.tracks) {
-        if (!t || !t.title || x.tracks.some(y => nm(y.title) === nm(t.title))) continue;
+        if (!t || !t.title || x.tracks.some(y => tk(y.title) === tk(t.title))) continue;
         x.tracks.push({ id: uid(), title: String(t.title), bpm: +t.bpm || 0 }); n++;
       }
     }
@@ -301,6 +332,10 @@ function imp(text) {
 $('bTxt').onclick = () => imp($('io').value);
 $('bLoad').onclick = () => $('file').click();
 $('file').onchange = async e => { const f = e.target.files[0]; if (f) imp(await f.text()); e.target.value = ''; };
+
+const bk = on => { $('bkOv').hidden = !on; document.body.style.overflow = on ? 'hidden' : ''; if (on) $('bkOv').scrollTop = 0; };
+$('bkOpen').onclick = () => { bm(''); bk(1); };
+$('bkClose').onclick = () => bk(0);
 
 // ---- tabs / start ----
 const tab = m => { $('vMix').hidden = m; $('vCol').hidden = !m; $('tMix').className = m ? '' : 'on'; $('tCol').className = m ? 'on' : ''; };
