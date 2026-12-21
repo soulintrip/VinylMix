@@ -58,14 +58,13 @@ textarea{height:80px;margin-top:10px}
     <div class="sub">BPM playing now</div>
   </div>
   <h2>Pitch needed to match</h2>
-  <input id="q" type="search" placeholder="Filter by track, record or label" autocomplete="off">
+  <input id="q" type="search" placeholder="Filter by track, artist or record" autocomplete="off">
   <div class="panel" id="res" style="margin-top:10px"></div>
 </div>
 
 <div id="vCol" hidden>
   <input id="cq" type="search" placeholder="Search artist, record or track" autocomplete="off">
   <button id="addRel">Add record</button>
-  <h2>Labels</h2>
   <div id="lst"></div>
   <button class="sec" id="bkOpen" style="margin-top:18px">Backup / import</button>
 </div>
@@ -145,7 +144,7 @@ $('pitch').oninput = e => { S.pitch = +e.target.value; mix(); };
 $('pitch').onchange = save;
 $('q').oninput = mix;
 
-// ---- Collection (label → record → tracks) ----
+// ---- Collection (artist → record → tracks) ----
 function col() {
   const q = nm($('cq').value), g = {};
   for (const r of S.rel) {
