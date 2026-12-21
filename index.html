@@ -230,7 +230,7 @@ function trForm(rid, tid) {
     ev.preventDefault();
     const n = performance.now();
     if (ts.length && n - ts[ts.length - 1] > 2000) ts = [];
-    ts.push(n); ts = ts.slice(-10);
+    ts.push(n); ts = ts.slice(-30);
     if (ts.length < 3) { $('ti').textContent = ts.length + ' tap(s), keep going…'; return; }
     const m = 60000 * (ts.length - 1) / (ts[ts.length - 1] - ts[0]), p = parseFloat($('tp').value) || 0;
     $('tb').value = Math.round(m / (1 + p / 100) * 10) / 10;
