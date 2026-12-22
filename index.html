@@ -57,8 +57,10 @@ textarea{height:80px;margin-top:10px}
       <div><label>Pitch fader</label><div id="pv" class="ct" style="padding-top:6px">0.0%</div></div>
     </div>
     <input id="pitch" type="range" step="0.1" value="0" aria-label="Pitch fader">
-    <div class="big" id="eb" style="margin-top:12px">–</div>
-    <div class="sub">BPM playing now</div>
+    <div class="row" style="margin-top:12px;gap:24px">
+      <div><div class="big" id="eb">–</div><div class="sub">BPM playing now</div></div>
+      <div><div class="big" id="ek">–</div><div class="sub" id="ekS">key</div></div>
+    </div>
   </div>
   <h2>Pitch needed to match</h2>
   <input id="q" type="search" placeholder="Filter by track, artist or record" autocomplete="off">
@@ -139,13 +141,18 @@ function mix() {
   if (!c || !c.t.bpm) {
     $('cT').textContent = c ? c.t.title : 'Nothing selected';
     $('cS').textContent = c ? 'No BPM saved. Collection → edit track → tap the beat.' : 'Choose a track that has a BPM.';
-    $('eb').textContent = '–';
+    $('eb').textContent = '–'; $('ek').textContent = '–'; $('ekS').textContent = 'key';
     $('res').innerHTML = '<div class="empty">Waiting for a playing track with BPM.</div>';
     return;
   }
   $('cT').textContent = c.t.title;
-  $('cS').textContent = rn(c.r) + ' · ' + c.t.bpm + ' BPM at pitch 0' + (c.t.key ? ' · key ' + keyTxt(c.t.key) + (semis(S.pitch) ? ', now ' + shiftKey(c.t.key, semis(S.pitch)) : '') : '');
+  $('cS').textContent = rn(c.r) + ' · ' + c.t.bpm + ' BPM at pitch 0';
   const eb = c.t.bpm * (1 + S.pitch / 100); $('eb').textContent = eb.toFixed(1);
+  if (c.t.key) {
+    const k = shiftKey(c.t.key, semis(S.pitch));
+    $('ek').textContent = k;
+    $('ekS').textContent = 'key now · ' + keyName(k) + (k !== c.t.key ? ' (saved ' + c.t.key + ')' : '');
+  } else { $('ek').textContent = '–'; $('ekS').textContent = 'no key saved'; }
   const q = nm($('q').value);
   for (const x of all()) {
     if (x.r.id === c.r.id || !x.t.bpm || (q && !hay(x).includes(q))) continue; // same record = same turntable
