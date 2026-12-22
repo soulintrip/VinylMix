@@ -35,19 +35,22 @@ details{background:var(--sf);border-radius:10px;margin-bottom:8px;padding:0 14px
 .add{margin:8px 0 0}
 .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}.msg{color:var(--ok);font-size:14px;margin-top:8px}
 .tap{height:72px;font-size:20px}
-#ov,#bkOv{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#ov,#bkOv,#plOv{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 textarea{height:80px;margin-top:10px}
+#ov{z-index:12}
 </style>
 </head>
 <body>
 <main>
-<div class="tabs"><button id="tMix" class="on">Mix</button><button id="tCol">Collection</button></div>
+<div class="tabs"><button id="tMix" class="on">Mix</button><button id="tCol">Collection</button><button id="tPl">Playlists</button></div>
 
 <div id="vMix">
   <div class="panel">
     <div class="ct" id="cT">Nothing selected</div>
     <div class="sub" id="cS"></div>
+    <div class="sub" id="cN" style="color:var(--tx)"></div>
     <button class="sec" id="pick" style="margin-top:10px">Choose playing track</button>
+    <button class="sec" id="plAddCur" style="margin-top:10px">Add to playlist…</button><div class="msg" id="plMsg"></div>
     <div class="row">
       <div><label for="rng">Pitch range</label>
         <select id="rng"><option value="8">±8%</option><option value="10">±10%</option><option value="16">±16%</option></select></div>
@@ -70,6 +73,11 @@ textarea{height:80px;margin-top:10px}
 </div>
 </main>
 
+<div id="plOv" hidden><div class="in">
+  <div class="row" style="align-items:center"><button class="sec" id="plClose" style="flex:none;width:auto;padding:10px 14px;margin:0">Close</button><b id="plT" style="flex:1">Playlists</b></div>
+  <div id="plB" style="margin-top:12px"></div>
+</div></div>
+
 <div id="bkOv" hidden><div class="in">
   <button class="sec" id="bkClose" style="width:auto;padding:10px 14px">Close</button>
   <h2>Backup</h2>
@@ -84,8 +92,9 @@ textarea{height:80px;margin-top:10px}
 
 <script>
 const $ = id => document.getElementById(id), K = 'vinylbpm.lib.v1';
-let S = { rel: [], cur: null, pitch: 0, range: 8 }, lastR = [], open = new Set();
+let S = { rel: [], pl: [], plAct: null, cur: null, pitch: 0, range: 8 }, lastR = [], open = new Set();
 try { Object.assign(S, JSON.parse(localStorage.getItem(K) || '{}')); } catch (e) {}
+if (!Array.isArray(S.pl)) S.pl = [];
 const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -94,7 +103,7 @@ const rn = r => [r.artist, r.title].filter(Boolean).join(' – ') || 'Untitled';
 const sg = p => (p > 0 ? '+' : '') + p.toFixed(1) + '%';
 const all = () => S.rel.flatMap(r => r.tracks.map(t => ({ t, r })));
 const find = id => all().find(x => x.t.id === id);
-const hay = x => nm(x.t.title + ' ' + rn(x.r) + ' ' + x.r.cat);
+const hay = x => nm(x.t.title + ' ' + rn(x.r) + ' ' + x.r.cat + ' ' + (x.t.note || ''));
 const sub = x => esc(rn(x.r));
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const MINOR = ['Abm','Ebm','Bbm','Fm','Cm','Gm','Dm','Am','Em','Bm','F#m','C#m'];
@@ -120,6 +129,9 @@ const GRP = r => r.artist || 'No artist';
 // ---- Mix ----
 function mix() {
   const c = find(S.cur); if (!c) S.cur = null;
+  $('cN').textContent = c && c.t.note ? 'Note: ' + c.t.note : '';
+  const ap = S.pl.find(x => x.id === S.plAct);
+  $('plAddCur').textContent = ap ? 'Add to “' + ap.name + '”' : 'Add to playlist…';
   S.pitch = Math.max(-S.range, Math.min(S.range, S.pitch));
   const p = $('pitch'); p.min = -S.range; p.max = S.range; p.value = S.pitch;
   $('rng').value = S.range; $('pv').textContent = sg(S.pitch);
@@ -148,7 +160,7 @@ function mix() {
   $('res').innerHTML = lastR.length ? lastR.map((x, i) => `
     <div class="item pick" data-i="${i}" role="button" tabindex="0">
       <div class="tag">${sg(x.p)}</div>
-      <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM${x.m == 2 ? ' · ×2' : x.m == .5 ? ' · ÷2' : ''}${x.t.key ? ' · key ' + shiftKey(x.t.key, semis(x.p)) : ''}</div></div>
+      <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM${x.m == 2 ? ' · ×2' : x.m == .5 ? ' · ÷2' : ''}${x.t.key ? ' · key ' + shiftKey(x.t.key, semis(x.p)) : ''}</div>${x.t.note ? '<div class="sub">Note: ' + esc(x.t.note) + '</div>' : ''}</div>
     </div>`).join('') + '<div class="empty">Tap a track to make it the playing one at that pitch. Keys are shown as they will sound at that pitch.</div>'
     : '<div class="empty">Nothing reachable within ±' + S.range + '%. Tracks without BPM are not listed.</div>';
 }
@@ -167,7 +179,7 @@ $('q').oninput = mix;
 function col() {
   const q = nm($('cq').value), g = {};
   for (const r of S.rel) {
-    const ok = !q || nm(rn(r) + ' ' + r.cat + ' ' + r.tracks.map(t => t.title).join(' ')).includes(q);
+    const ok = !q || nm(rn(r) + ' ' + r.cat + ' ' + r.tracks.map(t => t.title + ' ' + (t.note || '')).join(' ')).includes(q);
     if (ok) (g[GRP(r)] = g[GRP(r)] || []).push(r);
   }
   const names = Object.keys(g).sort((a, b) => a.localeCompare(b));
@@ -180,7 +192,7 @@ function col() {
           <button class="x" data-er="${r.id}" aria-label="Edit record">✎</button>
           <button class="x" data-dr="${r.id}" aria-label="Delete record">✕</button></div>
         ${r.tracks.map(t => `
-        <div class="item"><div class="info">${esc(t.title)}</div><div class="sub">${(t.bpm ? t.bpm + ' BPM' : 'no BPM') + (t.key ? ' · ' + t.key : '')}</div>
+        <div class="item"><div class="info">${esc(t.title)}${t.note ? '<div class="sub">' + esc(t.note) + '</div>' : ''}</div><div class="sub">${(t.bpm ? t.bpm + ' BPM' : 'no BPM') + (t.key ? ' · ' + t.key : '')}</div>
           <button class="x" data-et="${r.id}|${t.id}" aria-label="Edit track">✎</button>
           <button class="x" data-dt="${r.id}|${t.id}" aria-label="Delete track">✕</button></div>`).join('')}
         <button class="sec add" data-at="${r.id}">+ Add track</button>
@@ -209,8 +221,9 @@ $('lst').onclick = e => {
 };
 
 // ---- forms ----
-const ov = (t, h) => { $('ovT').textContent = t; $('ovB').innerHTML = h; $('ov').hidden = false; document.body.style.overflow = 'hidden'; $('ov').scrollTop = 0; };
-const closeOv = () => { $('ov').hidden = true; document.body.style.overflow = ''; };
+const ov = (t, h) => { $('ovT').textContent = t; $('ovB').innerHTML = h; $('ov').hidden = false; lock(); $('ov').scrollTop = 0; };
+const lock = () => { document.body.style.overflow = ['ov', 'bkOv', 'plOv'].some(i => !$(i).hidden) ? 'hidden' : ''; };
+const closeOv = () => { $('ov').hidden = true; lock(); };
 function formUI(t, h, fn) {
   ov(t, h + '<div class="err" id="er"></div><button id="sv">Save</button><button class="sec" id="cn" style="margin-top:10px">Cancel</button>');
   $('cn').onclick = closeOv;
@@ -238,6 +251,7 @@ function trForm(rid, tid) {
     <label for="tt">Track title (side / number optional)</label><input id="tt" value="${esc(t.title)}" autocomplete="off">
     <label for="tb">BPM at pitch 0</label><input id="tb" type="number" inputmode="decimal" step="0.1" min="40" max="250" value="${t.bpm || ''}">
     <label for="tkey">Key (optional): 8A, 8B, Am, F#m, Bb…</label><input id="tkey" value="${esc(t.key || '')}" autocomplete="off" autocapitalize="characters"><div class="sub" id="kh"></div>
+    <label for="tn">Comment (optional)</label><textarea id="tn" style="margin-top:0">${esc(t.note || '')}</textarea>
     <label for="tp">Pitch fader while tapping (%, 0 if untouched)</label><input id="tp" type="number" inputmode="decimal" step="0.1" value="0">
     <button class="tap sec" id="tap" style="margin-top:12px">Tap beat</button><div class="sub" id="ti"></div>`, () => {
     const title = $('tt').value.trim(), raw = $('tb').value.trim(), b = raw === '' ? 0 : parseFloat(raw);
@@ -245,7 +259,8 @@ function trForm(rid, tid) {
     if (b && !(b >= 40 && b <= 250)) return 'BPM must be 40–250, or empty.';
     const kr = $('tkey').value.trim(), key = kr ? parseKey(kr) : '';
     if (kr && !key) return 'Key: 8A, 8B, Am, F#m, Bb… or leave empty.';
-    if (tid) Object.assign(t, { title, bpm: b, key }); else r.tracks.push({ id: uid(), title, bpm: b, key });
+    const note = $('tn').value.trim();
+    if (tid) Object.assign(t, { title, bpm: b, key, note }); else r.tracks.push({ id: uid(), title, bpm: b, key, note });
     open.add(GRP(r));
   });
   const kh = () => { const c = parseKey($('tkey').value); $('kh').textContent = c ? keyTxt(c) : ''; };
@@ -263,29 +278,101 @@ function trForm(rid, tid) {
 }
 $('addRel').onclick = () => relForm();
 
-// ---- track picker ----
-$('pick').onclick = () => {
-  ov('Choose playing track', '<input id="pq" type="search" placeholder="Search" autocomplete="off"><div id="pl"></div><button class="sec" id="cn" style="margin-top:12px">Close</button>');
+// ---- track picker (shared) ----
+function pickTrack(title, needBpm, cb) {
+  ov(title, '<input id="pq" type="search" placeholder="Search" autocomplete="off"><div class="msg" id="pm"></div><div id="pl"></div><button class="sec" id="cn" style="margin-top:12px">Close</button>');
   $('cn').onclick = closeOv;
   const draw = () => {
     const q = nm($('pq').value);
-    const rows = all().filter(x => x.t.bpm && (!q || hay(x).includes(q)))
-      .sort((a, b) => rn(a.r).localeCompare(rn(b.r)));
+    const rows = all().filter(x => (!needBpm || x.t.bpm) && (!q || hay(x).includes(q)))
+      .sort((a, b) => rn(a.r).localeCompare(rn(b.r)) || a.t.title.localeCompare(b.t.title));
     $('pl').innerHTML = rows.length ? rows.map(x => `
       <div class="item pick" data-id="${x.t.id}" role="button" tabindex="0">
-        <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM${x.t.key ? ' · ' + x.t.key : ''}</div></div></div>`).join('')
-      : '<div class="empty">No tracks with BPM yet. Add BPM in Collection.</div>';
+        <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)}${x.t.bpm ? ' · ' + x.t.bpm + ' BPM' : ''}${x.t.key ? ' · ' + x.t.key : ''}</div></div></div>`).join('')
+      : '<div class="empty">' + (needBpm ? 'No tracks with BPM yet. Add BPM in Collection.' : 'No tracks.') + '</div>';
   };
   $('pq').oninput = draw; draw();
   $('pl').onclick = e => {
     const b = e.target.closest('[data-id]'); if (!b) return;
-    S.cur = b.dataset.id; S.pitch = 0; save(); closeOv(); render();
+    const r = cb(b.dataset.id);
+    if (typeof r === 'string') $('pm').textContent = r; else closeOv(); // a string keeps the picker open
   };
+}
+$('pick').onclick = () => pickTrack('Choose playing track', true, id => { S.cur = id; S.pitch = 0; save(); render(); });
+
+// ---- playlists ----
+let plView = null;
+const today = () => new Date().toLocaleDateString('sv');
+const resolve = it => find(it.tid) || all().find(x => nm(rn(x.r) + ' | ' + x.t.title) === nm(it.name));
+const itemInfo = it => {
+  const x = resolve(it);
+  if (x) return { title: x.t.title, rec: rn(x.r), bpm: x.t.bpm, key: x.t.key };
+  const i = it.name.lastIndexOf(' | ');
+  return { title: i < 0 ? it.name : it.name.slice(i + 3), rec: i < 0 ? '' : it.name.slice(0, i) };
+};
+const logItem = (p, id) => { const x = find(id); p.items.push({ tid: id, name: rn(x.r) + ' | ' + x.t.title }); save(); return x; };
+function drawPl() {
+  const b = $('plB'), p = S.pl.find(x => x.id === plView);
+  if (!p) {
+    plView = null; $('plT').textContent = 'Playlists';
+    b.innerHTML = '<button id="plNew" style="margin-top:0">New playlist</button><div class="panel" style="margin-top:12px">' +
+      (S.pl.length ? S.pl.slice().sort((a, c) => c.date.localeCompare(a.date)).map(q => `
+        <div class="item"><div class="info pick" data-o="${q.id}" role="button" tabindex="0"><div>${esc(q.name)}${q.id === S.plAct ? ' ●' : ''}</div><div class="sub">${esc(q.date)} · ${q.items.length} tracks</div></div>
+        <button class="x" data-dp="${q.id}" aria-label="Delete playlist">✕</button></div>`).join('')
+        : '<div class="empty">No playlists yet. Create one, then add the tracks you play, in order.</div>') + '</div>' +
+      '<div class="sub" style="margin-top:8px">● = the playlist that “Add to playlist” in Mix writes to.</div>';
+    return;
+  }
+  $('plT').textContent = p.name;
+  b.innerHTML = `<div class="sub">${esc(p.date)} · ${p.items.length} tracks</div>
+    <div class="row" style="margin-top:10px"><button id="plAdd" style="margin-top:0">Add track</button><button class="sec" id="plRen">Rename</button></div>
+    <div class="panel" style="margin-top:12px">${p.items.length ? p.items.map((it, i) => { const f = itemInfo(it); return `
+      <div class="item"><div class="sub" style="min-width:22px">${i + 1}</div>
+        <div class="info"><div>${esc(f.title)}</div><div class="sub">${esc(f.rec)}${f.bpm ? ' · ' + f.bpm + ' BPM' : ''}${f.key ? ' · ' + f.key : ''}</div></div>
+        <button class="x" data-up="${i}" aria-label="Move up">▲</button><button class="x" data-dn="${i}" aria-label="Move down">▼</button><button class="x" data-rm="${i}" aria-label="Remove">✕</button></div>`; }).join('')
+      : '<div class="empty">Empty. Add tracks in the order you play them.</div>'}</div>
+    <div class="row" style="margin-top:12px"><button class="sec" id="plCopy">Copy as text</button><button class="sec" id="plBack">All playlists</button></div><div id="plM" class="msg"></div>`;
+}
+function plForm(p) {
+  formUI(p ? 'Rename playlist' : 'New playlist', `<label for="pn">Name</label><input id="pn" value="${esc(p ? p.name : 'Session ' + today())}" autocomplete="off">`, () => {
+    const n = $('pn').value.trim(); if (!n) return 'Enter a name.';
+    if (p) p.name = n; else { const q = { id: uid(), name: n, date: today(), items: [] }; S.pl.push(q); S.plAct = q.id; plView = q.id; }
+  });
+}
+$('plB').onclick = e => {
+  const t = e.target.closest('[data-o],[data-dp],[data-up],[data-dn],[data-rm],button'); if (!t) return;
+  const d = t.dataset, p = S.pl.find(x => x.id === plView);
+  if (d.o) { plView = d.o; S.plAct = d.o; save(); drawPl(); mix(); }
+  else if (d.dp) {
+    const q = S.pl.find(x => x.id === d.dp);
+    if (confirm('Delete playlist "' + q.name + '"?')) { S.pl = S.pl.filter(x => x !== q); if (S.plAct === q.id) S.plAct = null; save(); render(); }
+  }
+  else if (p && d.up !== undefined) { const i = +d.up; if (i > 0) { [p.items[i - 1], p.items[i]] = [p.items[i], p.items[i - 1]]; save(); drawPl(); } }
+  else if (p && d.dn !== undefined) { const i = +d.dn; if (i < p.items.length - 1) { [p.items[i + 1], p.items[i]] = [p.items[i], p.items[i + 1]]; save(); drawPl(); } }
+  else if (p && d.rm !== undefined) { p.items.splice(+d.rm, 1); save(); drawPl(); }
+  else if (t.id === 'plNew') plForm();
+  else if (p && t.id === 'plRen') plForm(p);
+  else if (p && t.id === 'plAdd') pickTrack('Add to “' + p.name + '”', false, id => { const x = logItem(p, id); drawPl(); return 'Added #' + p.items.length + ': ' + x.t.title; });
+  else if (p && t.id === 'plCopy') {
+    const txt = p.name + ' (' + p.date + ')\n' + p.items.map((it, i) => { const f = itemInfo(it); return (i + 1) + '. ' + f.title + (f.rec ? ' — ' + f.rec : ''); }).join('\n');
+    navigator.clipboard.writeText(txt).then(() => { $('plM').textContent = 'Copied.'; $('plM').className = 'msg'; })
+      .catch(() => { $('plM').textContent = 'Copy not available here.'; $('plM').className = 'err'; });
+  }
+  else if (t.id === 'plBack') { plView = null; drawPl(); }
+};
+$('tPl').onclick = () => { plView = null; $('plOv').hidden = false; lock(); drawPl(); $('plOv').scrollTop = 0; };
+$('plClose').onclick = () => { $('plOv').hidden = true; lock(); mix(); };
+$('plAddCur').onclick = () => {
+  const c = find(S.cur), p = S.pl.find(x => x.id === S.plAct);
+  if (!c) { $('plMsg').textContent = 'Choose a playing track first.'; return; }
+  if (!p) { $('tPl').onclick(); return; }
+  logItem(p, c.t.id); mix();
+  $('plMsg').textContent = 'Added to “' + p.name + '” as #' + p.items.length + '.';
 };
 
 // ---- backup ----
 const bm = (t, bad) => { $('bm').textContent = t; $('bm').className = bad ? 'err' : 'msg'; };
-const dump = () => JSON.stringify({ rel: S.rel });
+const dump = () => JSON.stringify({ rel: S.rel, pl: S.pl });
 $('bCopy').onclick = async () => {
   if (!S.rel.length) return bm('Collection is empty.', 1);
   $('io').value = dump();
@@ -347,25 +434,30 @@ function imp(text) {
       for (const t of r.tracks) {
         if (!t || !t.title) continue;
         const key = parseKey(t.key) || '', ex = x.tracks.find(y => tk(y.title) === tk(t.title));
-        if (ex) { if (!ex.key && key) ex.key = key; if (!ex.bpm && +t.bpm) ex.bpm = +t.bpm; continue; }
-        x.tracks.push({ id: uid(), title: String(t.title), bpm: +t.bpm || 0, key }); n++;
+        if (ex) { if (!ex.key && key) ex.key = key; if (!ex.bpm && +t.bpm) ex.bpm = +t.bpm; if (!ex.note && t.note) ex.note = String(t.note); continue; }
+        x.tracks.push({ id: uid(), title: String(t.title), bpm: +t.bpm || 0, key, note: String(t.note || '') }); n++;
       }
     }
-    $('io').value = ''; save(); render(); bm('Added: ' + a + ' records, ' + n + ' tracks.');
+    let np = 0;
+    if (!Array.isArray(d) && Array.isArray(d.pl)) for (const q of d.pl) {
+      if (!q || !Array.isArray(q.items) || S.pl.some(y => y.id === q.id)) continue;
+      S.pl.push({ id: String(q.id || uid()), name: String(q.name || 'Playlist'), date: String(q.date || today()), items: q.items.filter(i => i && i.name).map(i => ({ tid: String(i.tid || ''), name: String(i.name) })) }); np++;
+    }
+    $('io').value = ''; save(); render(); bm('Added: ' + a + ' records, ' + n + ' tracks' + (np ? ', ' + np + ' playlists' : '') + '.');
   } catch (e) { bm('Could not read that backup.', 1); }
 }
 $('bTxt').onclick = () => imp($('io').value);
 $('bLoad').onclick = () => $('file').click();
 $('file').onchange = async e => { const f = e.target.files[0]; if (f) imp(await f.text()); e.target.value = ''; };
 
-const bk = on => { $('bkOv').hidden = !on; document.body.style.overflow = on ? 'hidden' : ''; if (on) $('bkOv').scrollTop = 0; };
+const bk = on => { $('bkOv').hidden = !on; lock(); if (on) $('bkOv').scrollTop = 0; };
 $('bkOpen').onclick = () => { bm(''); bk(1); };
 $('bkClose').onclick = () => bk(0);
 
 // ---- tabs / start ----
 const tab = m => { $('vMix').hidden = m; $('vCol').hidden = !m; $('tMix').className = m ? '' : 'on'; $('tCol').className = m ? 'on' : ''; };
 $('tMix').onclick = () => tab(0); $('tCol').onclick = () => tab(1);
-function render() { mix(); col(); }
+function render() { mix(); col(); if (!$('plOv').hidden) drawPl(); }
 render();
 if (!S.rel.length) tab(1);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
