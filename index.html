@@ -96,6 +96,25 @@ const all = () => S.rel.flatMap(r => r.tracks.map(t => ({ t, r })));
 const find = id => all().find(x => x.t.id === id);
 const hay = x => nm(x.t.title + ' ' + rn(x.r) + ' ' + x.r.cat);
 const sub = x => esc(rn(x.r));
+const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const MINOR = ['Abm','Ebm','Bbm','Fm','Cm','Gm','Dm','Am','Em','Bm','F#m','C#m'];
+const MAJOR = ['B','F#','Db','Ab','Eb','Bb','F','C','G','D','A','E'];
+const ALT = { Abm: 'G#m', Ebm: 'D#m', Bbm: 'A#m', Db: 'C#', Ab: 'G#', Eb: 'D#', Bb: 'A#' };
+function parseKey(s) { // "8A", "Am", "F#m", "Bb" -> Camelot like "8A"; null if not a key
+  s = String(s || '').trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/\s+/g, '');
+  let m = s.match(/^(\d{1,2})([ABab])$/);
+  if (m) return +m[1] >= 1 && +m[1] <= 12 ? +m[1] + m[2].toUpperCase() : null;
+  m = s.match(/^([A-Ga-g])([#b]?)(m|min|minor|maj|major)?$/);
+  if (!m) return null;
+  const pc = ((PC[m[1].toUpperCase()] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)) % 12 + 12) % 12;
+  const minor = /^m(in(or)?)?$/.test(m[3] || '');
+  const k = (((7 * (pc - (minor ? 9 : 0))) % 12) + 12) % 12;
+  return ((8 + k - 1) % 12 + 1) + (minor ? 'A' : 'B');
+}
+const keyName = c => (c[1] === 'A' ? MINOR : MAJOR)[parseInt(c) - 1];
+const keyTxt = c => { const n = keyName(c); return c + ' (' + n + (ALT[n] ? ' / ' + ALT[n] : '') + ')'; };
+const semis = p => Math.round(12 * Math.log2(1 + p / 100));
+const shiftKey = (c, s) => ((((parseInt(c) - 1 + 7 * s) % 12) + 12) % 12 + 1) + c.slice(-1); // +1 semitone = +7 on the wheel
 const GRP = r => r.artist || 'No artist';
 
 // ---- Mix ----
@@ -113,7 +132,7 @@ function mix() {
     return;
   }
   $('cT').textContent = c.t.title;
-  $('cS').textContent = rn(c.r) + ' · ' + c.t.bpm + ' BPM at pitch 0';
+  $('cS').textContent = rn(c.r) + ' · ' + c.t.bpm + ' BPM at pitch 0' + (c.t.key ? ' · key ' + keyTxt(c.t.key) + (semis(S.pitch) ? ', now ' + shiftKey(c.t.key, semis(S.pitch)) : '') : '');
   const eb = c.t.bpm * (1 + S.pitch / 100); $('eb').textContent = eb.toFixed(1);
   const q = nm($('q').value);
   for (const x of all()) {
@@ -129,8 +148,8 @@ function mix() {
   $('res').innerHTML = lastR.length ? lastR.map((x, i) => `
     <div class="item pick" data-i="${i}" role="button" tabindex="0">
       <div class="tag">${sg(x.p)}</div>
-      <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM${x.m == 2 ? ' · ×2' : x.m == .5 ? ' · ÷2' : ''}</div></div>
-    </div>`).join('') + '<div class="empty">Tap a track to make it the playing one at that pitch.</div>'
+      <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM${x.m == 2 ? ' · ×2' : x.m == .5 ? ' · ÷2' : ''}${x.t.key ? ' · key ' + shiftKey(x.t.key, semis(x.p)) : ''}</div></div>
+    </div>`).join('') + '<div class="empty">Tap a track to make it the playing one at that pitch. Keys are shown as they will sound at that pitch.</div>'
     : '<div class="empty">Nothing reachable within ±' + S.range + '%. Tracks without BPM are not listed.</div>';
 }
 $('res').onclick = e => {
@@ -161,7 +180,7 @@ function col() {
           <button class="x" data-er="${r.id}" aria-label="Edit record">✎</button>
           <button class="x" data-dr="${r.id}" aria-label="Delete record">✕</button></div>
         ${r.tracks.map(t => `
-        <div class="item"><div class="info">${esc(t.title)}</div><div class="sub">${t.bpm ? t.bpm + ' BPM' : 'no BPM'}</div>
+        <div class="item"><div class="info">${esc(t.title)}</div><div class="sub">${(t.bpm ? t.bpm + ' BPM' : 'no BPM') + (t.key ? ' · ' + t.key : '')}</div>
           <button class="x" data-et="${r.id}|${t.id}" aria-label="Edit track">✎</button>
           <button class="x" data-dt="${r.id}|${t.id}" aria-label="Delete track">✕</button></div>`).join('')}
         <button class="sec add" data-at="${r.id}">+ Add track</button>
@@ -218,14 +237,19 @@ function trForm(rid, tid) {
     <div class="sub">${esc(rn(r))}</div>
     <label for="tt">Track title (side / number optional)</label><input id="tt" value="${esc(t.title)}" autocomplete="off">
     <label for="tb">BPM at pitch 0</label><input id="tb" type="number" inputmode="decimal" step="0.1" min="40" max="250" value="${t.bpm || ''}">
+    <label for="tkey">Key (optional): 8A, 8B, Am, F#m, Bb…</label><input id="tkey" value="${esc(t.key || '')}" autocomplete="off" autocapitalize="characters"><div class="sub" id="kh"></div>
     <label for="tp">Pitch fader while tapping (%, 0 if untouched)</label><input id="tp" type="number" inputmode="decimal" step="0.1" value="0">
     <button class="tap sec" id="tap" style="margin-top:12px">Tap beat</button><div class="sub" id="ti"></div>`, () => {
     const title = $('tt').value.trim(), raw = $('tb').value.trim(), b = raw === '' ? 0 : parseFloat(raw);
     if (!title) return 'Enter a title.';
     if (b && !(b >= 40 && b <= 250)) return 'BPM must be 40–250, or empty.';
-    if (tid) Object.assign(t, { title, bpm: b }); else r.tracks.push({ id: uid(), title, bpm: b });
+    const kr = $('tkey').value.trim(), key = kr ? parseKey(kr) : '';
+    if (kr && !key) return 'Key: 8A, 8B, Am, F#m, Bb… or leave empty.';
+    if (tid) Object.assign(t, { title, bpm: b, key }); else r.tracks.push({ id: uid(), title, bpm: b, key });
     open.add(GRP(r));
   });
+  const kh = () => { const c = parseKey($('tkey').value); $('kh').textContent = c ? keyTxt(c) : ''; };
+  $('tkey').oninput = kh; kh();
   $('tap').onpointerdown = ev => {
     ev.preventDefault();
     const n = performance.now();
@@ -249,7 +273,7 @@ $('pick').onclick = () => {
       .sort((a, b) => rn(a.r).localeCompare(rn(b.r)));
     $('pl').innerHTML = rows.length ? rows.map(x => `
       <div class="item pick" data-id="${x.t.id}" role="button" tabindex="0">
-        <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM</div></div></div>`).join('')
+        <div class="info"><div>${esc(x.t.title)}</div><div class="sub">${sub(x)} · ${x.t.bpm} BPM${x.t.key ? ' · ' + x.t.key : ''}</div></div></div>`).join('')
       : '<div class="empty">No tracks with BPM yet. Add BPM in Collection.</div>';
   };
   $('pq').oninput = draw; draw();
@@ -321,8 +345,10 @@ function imp(text) {
       let x = S.rel.find(y => nm(rn(y)) === nm(rn(r)));
       if (!x) { x = { id: uid(), artist: String(r.artist || ''), title: String(r.title || ''), cat: String(r.cat || ''), tracks: [] }; S.rel.push(x); a++; }
       for (const t of r.tracks) {
-        if (!t || !t.title || x.tracks.some(y => tk(y.title) === tk(t.title))) continue;
-        x.tracks.push({ id: uid(), title: String(t.title), bpm: +t.bpm || 0 }); n++;
+        if (!t || !t.title) continue;
+        const key = parseKey(t.key) || '', ex = x.tracks.find(y => tk(y.title) === tk(t.title));
+        if (ex) { if (!ex.key && key) ex.key = key; if (!ex.bpm && +t.bpm) ex.bpm = +t.bpm; continue; }
+        x.tracks.push({ id: uid(), title: String(t.title), bpm: +t.bpm || 0, key }); n++;
       }
     }
     $('io').value = ''; save(); render(); bm('Added: ' + a + ' records, ' + n + ' tracks.');
